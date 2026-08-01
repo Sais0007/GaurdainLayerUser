@@ -1,17 +1,8 @@
 import {
   LayoutDashboard,
   Building2,
-  Users,
-  FileText,
-  Clock,
-  Plane,
-  Palette,
-  Layers,
-  Calendar,
   Map,
-  LogIn,
-  ShieldCheck,
-  Cpu,
+  Sparkles,
 } from "lucide-react";
 
 export interface SubMenuItem {
@@ -43,48 +34,11 @@ export const getNavigationData = (
       active: currentPage === "dashboard",
     },
     {
-      id: "access-control",
-      label: "Access Control",
-      icon: ShieldCheck,
-      subItems: [
-        {
-          id: "teams",
-          label: "Teams",
-          onClick: () => onNavigate("teams"),
-          active: currentPage === "teams",
-        },
-        {
-          id: "internal-users",
-          label: "Users",
-          onClick: () => onNavigate("internal-users"),
-          active: currentPage === "internal-users",
-        },
-      ],
-    },
-    {
-      id: "ai-gateway",
-      label: "AI Gateway",
-      icon: Cpu,
-      subItems: [
-        {
-          id: "virtual-key",
-          label: "Virtual Key",
-          onClick: () => onNavigate("virtual-key"),
-          active: currentPage === "virtual-key",
-        },
-        {
-          id: "credentials-management",
-          label: "Credentials Management",
-          onClick: () => onNavigate("credentials-management"),
-          active: currentPage === "credentials-management",
-        },
-        {
-          id: "model-management",
-          label: "Model Management",
-          onClick: () => onNavigate("model-management"),
-          active: currentPage === "model-management",
-        },
-      ],
+      id: "playground",
+      label: "Playground",
+      icon: Sparkles,
+      onClick: () => onNavigate("playground"),
+      active: currentPage === "playground",
     },
     {
       id: "site-map",
@@ -95,7 +49,7 @@ export const getNavigationData = (
     },
     {
       id: "hb-templates",
-      label: "HB Templates",
+      label: "Guardian Layer User",
       icon: Building2,
       subItems: [
         {

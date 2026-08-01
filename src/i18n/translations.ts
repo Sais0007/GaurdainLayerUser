@@ -87,7 +87,7 @@ export const translations: Record<Language, TranslationDict> = {
       aiGateway: "AI Gateway",
       virtualKey: "Virtual Key",
       siteMap: "Site Map",
-      hbTemplates: "HB Templates",
+      hbTemplates: "Guardian Layer User",
       uiKit: "UI Kit",
       samplePage: "Sample Page",
       userManagement: "User Management",

@@ -39,7 +39,7 @@ export default function MyProfile({ onNavigate }: MyProfileProps) {
   const [fullName, setFullName] = useState("John Doe");
   const [email, setEmail] = useState("john.doe@company.com");
   const [phone, setPhone] = useState("+1 (555) 019-2834");
-  const [jobTitle, setJobTitle] = useState("Chief Organization Admin");
+  const [jobTitle, setJobTitle] = useState("User");
   const [department, setDepartment] = useState("Platform Operations & Governance");
   const [timezone, setTimezone] = useState("(UTC-05:00) Eastern Time (US & Canada)");
 
@@ -47,7 +47,7 @@ export default function MyProfile({ onNavigate }: MyProfileProps) {
   const userId = "usr-7731f-org";
   const orgName = "HB Enterprise";
   const orgId = "org-57c860ac";
-  const role = "Organization Admin";
+  const role = "User";
   const joinedDate = "Jul 15, 2026";
   const orgStatus = "Active";
   const subscriptionPlan = "Enterprise Gateway Plan";
@@ -144,7 +144,7 @@ export default function MyProfile({ onNavigate }: MyProfileProps) {
     setFullName("John Doe");
     setEmail("john.doe@company.com");
     setPhone("+1 (555) 019-2834");
-    setJobTitle("Chief Organization Admin");
+    setJobTitle("User");
     setDepartment("Platform Operations & Governance");
     setTimezone("(UTC-05:00) Eastern Time (US & Canada)");
     setFormTouched(false);
@@ -447,7 +447,7 @@ export default function MyProfile({ onNavigate }: MyProfileProps) {
                     type="text"
                     value={jobTitle}
                     onChange={(e) => setJobTitle(e.target.value)}
-                    placeholder="e.g. Chief Organization Admin"
+                    placeholder="e.g. User"
                     className="w-full h-10 px-3 bg-white dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg font-semibold text-neutral-900 dark:text-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
                   />
                 </div>

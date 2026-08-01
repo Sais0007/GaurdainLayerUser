@@ -42,13 +42,7 @@ export function Sidebar({
   menuOrientation = "vertical",
 }: SidebarProps) {
   const [expandedMenus, setExpandedMenus] = useState<string[]>([
-    "access-control",
-    "ai-gateway",
-    "employee-management",
-    "organisational-master",
-    "attendance-management",
-    "leave-management",
-    "reporting",
+    "hb-templates",
   ]);
   const [showProfileDrawer, setShowProfileDrawer] =
     useState(false);
@@ -180,7 +174,7 @@ export function Sidebar({
               className="h-7 w-auto flex-shrink-0 object-contain"
             />
             <span className="text-[14px] font-bold tracking-tight text-primary-600 dark:text-primary-400 whitespace-nowrap">
-              Guardian Layer Org
+              Guardian Layer User
             </span>
           </div>
         )}
@@ -358,7 +352,7 @@ export function Sidebar({
                       john.doe@company.com
                     </div>
                     <div className="text-xs text-neutral-500 dark:text-neutral-500">
-                      Sales Manager
+                      User
                     </div>
                   </div>
                 </div>
