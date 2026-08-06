@@ -42,6 +42,7 @@ export function Sidebar({
   menuOrientation = "vertical",
 }: SidebarProps) {
   const [expandedMenus, setExpandedMenus] = useState<string[]>([
+    "ai-gateway",
     "hb-templates",
   ]);
   const [showProfileDrawer, setShowProfileDrawer] =
@@ -127,6 +128,8 @@ export function Sidebar({
     "model-management": "Model Management",
     "ai-gateway": (t.nav as any).aiGateway || "AI Gateway",
     "virtual-key": (t.nav as any).virtualKey || "Virtual Key",
+    "logs": "Request Logs",
+    "request-logs": "Request Logs",
     "site-map": t.nav.siteMap,
     "hb-templates": t.nav.hbTemplates,
     "ui-kit": t.nav.uiKit,

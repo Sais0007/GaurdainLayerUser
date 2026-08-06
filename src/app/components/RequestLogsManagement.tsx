@@ -153,6 +153,11 @@ export default function RequestLogsManagement() {
     }, 600);
   };
 
+  // Handle Export CSV
+  const handleExportCSV = () => {
+    toast.success(`Exported ${filteredLogs.length} user request logs to CSV.`);
+  };
+
   // Reset All Filters
   const handleResetFilters = () => {
     setSearchQuery("");
@@ -160,7 +165,6 @@ export default function RequestLogsManagement() {
     setFilterTeam("All");
     setFilterStatus("All");
     setFilterKeyAlias("All");
-    setFilterEndUser("All");
     setFilterErrorCode("All");
     setFilterErrorMessage("");
     setFilterKeyHash("");
@@ -186,7 +190,6 @@ export default function RequestLogsManagement() {
     if (filterTeam !== "All") count++;
     if (filterStatus !== "All") count++;
     if (filterKeyAlias !== "All") count++;
-    if (filterEndUser !== "All") count++;
     if (filterErrorCode !== "All") count++;
     if (filterErrorMessage) count++;
     if (filterKeyHash) count++;
@@ -202,16 +205,16 @@ export default function RequestLogsManagement() {
     if (filterEnvironment !== "All") count++;
     return count;
   }, [
-    filterTeam, filterStatus, filterKeyAlias, filterEndUser, filterErrorCode,
+    filterTeam, filterStatus, filterKeyAlias, filterErrorCode,
     filterErrorMessage, filterKeyHash, filterSessionId, filterModel, filterPublicModel,
     filterProvider, filterOrg, filterMinDuration, filterMaxDuration, filterMinCost,
     filterMaxCost, filterMinTokens, filterMaxTokens, filterRequestType, filterEnvironment
   ]);
 
-  // Filtered Request Logs
+  // Filtered Request Logs (Scoped to User)
   const filteredLogs = useMemo(() => {
     return mockRequestLogs.filter((log) => {
-      // Free-text Search by Request ID, Session ID, or Key Alias
+      // Free-text Search by Request ID, Session ID, Key Alias, or Model
       const q = searchQuery.toLowerCase().trim();
       if (q) {
         const matchesQuery =
@@ -226,7 +229,6 @@ export default function RequestLogsManagement() {
       if (filterTeam !== "All" && !log.teamName.toLowerCase().includes(filterTeam.toLowerCase())) return false;
       if (filterStatus !== "All" && log.status !== filterStatus) return false;
       if (filterKeyAlias !== "All" && log.keyAlias !== filterKeyAlias) return false;
-      if (filterEndUser !== "All" && log.endUser !== filterEndUser) return false;
       if (filterErrorCode !== "All" && String(log.error?.code) !== filterErrorCode) return false;
       if (filterErrorMessage && (!log.error?.message || !log.error.message.toLowerCase().includes(filterErrorMessage.toLowerCase()))) return false;
       if (filterKeyHash && !log.keyHash.toLowerCase().includes(filterKeyHash.toLowerCase())) return false;
@@ -249,7 +251,7 @@ export default function RequestLogsManagement() {
       return true;
     });
   }, [
-    searchQuery, filterTeam, filterStatus, filterKeyAlias, filterEndUser, filterErrorCode,
+    searchQuery, filterTeam, filterStatus, filterKeyAlias, filterErrorCode,
     filterErrorMessage, filterKeyHash, filterSessionId, filterModel, filterPublicModel,
     filterProvider, filterOrg, filterMinDuration, filterMaxDuration, filterMinCost,
     filterMaxCost, filterMinTokens, filterMaxTokens, filterRequestType, filterEnvironment
@@ -337,67 +339,15 @@ export default function RequestLogsManagement() {
       {/* -------------------- 1. PAGE HEADER & BREADCRUMB -------------------- */}
       <PageHeader
         title="Request Logs"
-        subtitle="Real-time observability, gateway tracing, cost analytics, and failure diagnostics across AI models."
+        subtitle="View and analyze all AI requests executed by this user including request metadata, costs, latency, payloads, diagnostics, and execution timeline."
         breadcrumbs={[
-          { label: "AI Gateway", href: "#" },
-          { label: "Logs", current: true }
+          { label: "Users", href: "#" },
+          { label: "View User", href: "#" },
+          { label: "Request Logs", current: true }
         ]}
       />
 
-      {/* -------------------- 2. TOP TABS (HB STANDARD) -------------------- */}
-      <div className="border-b border-neutral-200 dark:border-neutral-800 flex items-center gap-6 text-sm font-medium">
-        <button
-          type="button"
-          onClick={() => setActiveTab("request")}
-          className={`pb-3 font-semibold transition-all relative flex items-center gap-2 ${
-            activeTab === "request"
-              ? "text-primary-600 dark:text-primary-400 border-b-2 border-primary-600 dark:border-primary-400 font-bold"
-              : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
-          }`}
-        >
-          <Activity className="w-4 h-4" />
-          <span>Request Logs</span>
-        </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab("audit")}
-          className={`pb-3 font-semibold transition-all relative flex items-center gap-2 ${
-            activeTab === "audit"
-              ? "text-primary-600 dark:text-primary-400 border-b-2 border-primary-600 dark:border-primary-400 font-bold"
-              : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          <span>Audit Logs</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("deleted-keys")}
-          className={`pb-3 font-semibold transition-all relative flex items-center gap-2 ${
-            activeTab === "deleted-keys"
-              ? "text-primary-600 dark:text-primary-400 border-b-2 border-primary-600 dark:border-primary-400 font-bold"
-              : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
-          }`}
-        >
-          <Hash className="w-4 h-4" />
-          <span>Deleted Keys</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("deleted-teams")}
-          className={`pb-3 font-semibold transition-all relative flex items-center gap-2 ${
-            activeTab === "deleted-teams"
-              ? "text-primary-600 dark:text-primary-400 border-b-2 border-primary-600 dark:border-primary-400 font-bold"
-              : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          <span>Deleted Teams</span>
-        </button>
-      </div>
 
       {/* ========================================================================= */}
       {/* TAB 1: REQUEST LOGS                                                       */}
@@ -550,6 +500,16 @@ export default function RequestLogsManagement() {
                   <RefreshCw className={`w-3.5 h-3.5 text-neutral-500 ${isFetching ? "animate-spin" : ""}`} />
                   <span>Fetch</span>
                 </button>
+
+                {/* Export CSV Button */}
+                <button
+                  type="button"
+                  onClick={handleExportCSV}
+                  className="h-9 px-3.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-800 dark:text-neutral-200 text-xs font-semibold flex items-center gap-1.5 hover:bg-neutral-50 transition-colors shadow-2xs"
+                >
+                  <Download className="w-3.5 h-3.5 text-neutral-500" />
+                  <span>Export CSV</span>
+                </button>
               </div>
             </div>
           </div>
@@ -622,14 +582,19 @@ export default function RequestLogsManagement() {
                         <div className="max-w-sm mx-auto space-y-3">
                           <Activity className="w-10 h-10 mx-auto text-neutral-300" />
                           <div className="font-bold text-neutral-900 dark:text-white text-sm">
-                            No request logs found
+                            No requests found for this user.
                           </div>
                           <p className="text-xs text-neutral-400">
-                            Adjust your search query or filter parameters to find matching logs.
+                            Adjust your search query or filter parameters to find matching user logs.
                           </p>
-                          <SecondaryButton onClick={handleResetFilters}>
-                            Reset Filters
-                          </SecondaryButton>
+                          <div className="flex items-center justify-center gap-2">
+                            <SecondaryButton onClick={handleResetFilters}>
+                              Clear Filters
+                            </SecondaryButton>
+                            <SecondaryButton onClick={handleFetch}>
+                              Refresh
+                            </SecondaryButton>
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -918,20 +883,6 @@ export default function RequestLogsManagement() {
                 </select>
               </div>
 
-              {/* End User */}
-              <div className="space-y-1">
-                <label className="block font-semibold text-neutral-800 dark:text-neutral-200">End User</label>
-                <select
-                  value={filterEndUser}
-                  onChange={(e) => setFilterEndUser(e.target.value)}
-                  className="w-full h-9 px-3 bg-white dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg"
-                >
-                  <option value="All">All End Users</option>
-                  <option value="john.doe@company.com">john.doe@company.com</option>
-                  <option value="sarah.connor@hb.com">sarah.connor@hb.com</option>
-                  <option value="alex.dev@hb.com">alex.dev@hb.com</option>
-                </select>
-              </div>
 
               {/* Error Code & Message */}
               <div className="grid grid-cols-2 gap-3">
@@ -1342,6 +1293,10 @@ export default function RequestLogsManagement() {
                   <div>
                     <span className="text-neutral-400 font-medium">Virtual Key:</span>{" "}
                     <span className="font-semibold text-neutral-800 dark:text-neutral-200">{selectedLog.keyAlias}</span>
+                  </div>
+                  <div>
+                    <span className="text-neutral-400 font-medium">User:</span>{" "}
+                    <span className="font-semibold text-neutral-800 dark:text-neutral-200">{selectedLog.endUser || "john.doe@company.com"}</span>
                   </div>
                 </div>
               </div>

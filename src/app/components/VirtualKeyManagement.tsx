@@ -156,8 +156,8 @@ const mockVirtualKeys: VirtualKey[] = [
     owner: "superadmin@spinecloudiq.com",
     ownerId: "usr-110293",
     ownerType: "Another User",
-    organization: "Spine CloudIQ",
-    orgId: "org-8f9a2b3c",
+    organization: "HB Enterprise",
+    orgId: "org-57c860ac",
     team: "DevOps Core",
     keyType: "Full Access",
     models: ["All Models"],
@@ -187,8 +187,8 @@ const mockVirtualKeys: VirtualKey[] = [
     owner: "alex.dev@hb.com",
     ownerId: "usr-449102",
     ownerType: "Another User",
-    organization: "CyberShield Ltd",
-    orgId: "org-1a2b3c4d",
+    organization: "HB Enterprise",
+    orgId: "org-57c860ac",
     team: "SecOps Team",
     keyType: "Management",
     models: ["codex-mini-latest"],
@@ -260,7 +260,11 @@ const mockAuditLogs: AuditLogEntry[] = [
   { id: "log-5", date: "Jul 20, 2026 11:20:00", user: "hbadmin@yopmail.com", action: "Key Provisioned", ip: "192.168.1.104", status: "Success", description: "Initial Virtual Key generated and assigned to AI Research" },
 ];
 
-export default function VirtualKeyManagement() {
+interface VirtualKeyManagementProps {
+  readOnly?: boolean;
+}
+
+export default function VirtualKeyManagement({ readOnly = true }: VirtualKeyManagementProps) {
   const [keys, setKeys] = useState<VirtualKey[]>(mockVirtualKeys);
   const [viewState, setViewState] = useState<"list" | "detail">("list");
   const [selectedKey, setSelectedKey] = useState<VirtualKey | null>(null);
@@ -319,7 +323,7 @@ export default function VirtualKeyManagement() {
     alias: true,
     keyId: true,
     owner: true,
-    organization: true,
+    organization: !readOnly,
     team: true,
     models: true,
     maxBudget: true,
@@ -935,10 +939,12 @@ export default function VirtualKeyManagement() {
               title={showSummary ? "Hide KPI Summary Cards" : "Show KPI Summary Cards"}
             />
 
-            {/* 7. Create Virtual Key Primary Button (Last Position) */}
-            <PrimaryButton icon={Plus} onClick={handleOpenCreateModal}>
-              Create Virtual Key
-            </PrimaryButton>
+            {/* 7. Create Virtual Key Primary Button (Hidden in Read-Only Mode) */}
+            {!readOnly && (
+              <PrimaryButton icon={Plus} onClick={handleOpenCreateModal}>
+                Create Virtual Key
+              </PrimaryButton>
+            )}
           </PageHeader>
 
           {/* Collapsible KPI Summary Cards */}
@@ -969,14 +975,16 @@ export default function VirtualKeyManagement() {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-neutral-50/80 dark:bg-neutral-800/50 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 font-semibold text-xs">
-                    <th className="py-3 px-4 w-10">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.size === paginatedKeys.length && paginatedKeys.length > 0}
-                        onChange={(e) => handleSelectAll(e.target.checked)}
-                        className="w-4 h-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
-                      />
-                    </th>
+                    {!readOnly && (
+                      <th className="py-3 px-4 w-10">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.size === paginatedKeys.length && paginatedKeys.length > 0}
+                          onChange={(e) => handleSelectAll(e.target.checked)}
+                          className="w-4 h-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
+                        />
+                      </th>
+                    )}
 
                     {visibleColumns.alias && (
                       <th 
@@ -1004,7 +1012,7 @@ export default function VirtualKeyManagement() {
                       </th>
                     )}
 
-                    {visibleColumns.organization && (
+                    {!readOnly && visibleColumns.organization && (
                       <th 
                         onClick={() => handleSort("organization")} 
                         className="py-3 px-4 cursor-pointer select-none group hover:text-neutral-900 dark:hover:text-white transition-colors"
@@ -1089,11 +1097,19 @@ export default function VirtualKeyManagement() {
                     <tr>
                       <td colSpan={13} className="py-12 text-center text-neutral-400 dark:text-neutral-500 space-y-3">
                         <KeyRound className="w-10 h-10 mx-auto text-neutral-300 dark:text-neutral-700 stroke-1" />
-                        <div className="text-sm font-semibold text-neutral-700 dark:text-neutral-300">No Virtual Keys Found</div>
-                        <p className="text-xs max-w-sm mx-auto">No keys match your search query or filter selection.</p>
-                        <PrimaryButton icon={Plus} onClick={handleOpenCreateModal}>
-                          Create Virtual Key
-                        </PrimaryButton>
+                        <div className="text-sm font-semibold text-neutral-700 dark:text-neutral-300">
+                          {readOnly ? "No Virtual Keys Assigned" : "No Virtual Keys Found"}
+                        </div>
+                        <p className="text-xs max-w-sm mx-auto">
+                          {readOnly
+                            ? "Your administrator hasn't assigned any virtual keys yet."
+                            : "No keys match your search query or filter selection."}
+                        </p>
+                        {!readOnly && (
+                          <PrimaryButton icon={Plus} onClick={handleOpenCreateModal}>
+                            Create Virtual Key
+                          </PrimaryButton>
+                        )}
                       </td>
                     </tr>
                   ) : (
@@ -1114,14 +1130,16 @@ export default function VirtualKeyManagement() {
                               : ""
                           }`}
                         >
-                          <td className="py-3.5 px-4">
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={(e) => handleSelectOne(item.id, e.target.checked)}
-                              className="w-4 h-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
-                            />
-                          </td>
+                          {!readOnly && (
+                            <td className="py-3.5 px-4">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={(e) => handleSelectOne(item.id, e.target.checked)}
+                                className="w-4 h-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
+                              />
+                            </td>
+                          )}
 
                           {visibleColumns.alias && (
                             <td className="py-3.5 px-4 font-semibold text-neutral-900 dark:text-white">
@@ -1154,7 +1172,7 @@ export default function VirtualKeyManagement() {
                           )}
 
                           {visibleColumns.owner && <td className="py-3.5 px-4">{item.owner}</td>}
-                          {visibleColumns.organization && <td className="py-3.5 px-4">{item.organization}</td>}
+                          {!readOnly && visibleColumns.organization && <td className="py-3.5 px-4">{item.organization}</td>}
                           {visibleColumns.team && <td className="py-3.5 px-4">{item.team}</td>}
 
                           {visibleColumns.models && (
@@ -1197,101 +1215,117 @@ export default function VirtualKeyManagement() {
                             <td className="py-3.5 px-4 text-neutral-500">{item.createdDate}</td>
                           )}
 
-                          {/* Action Column: Single Three-Dot Menu */}
+                          {/* Action Column: Read-Only View or Admin Menu */}
                           <td className="py-3.5 px-4 text-right relative action-menu-container">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveMenuId(isMenuOpen ? null : item.id);
-                              }}
-                              className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                              title="Actions Menu"
-                            >
-                              <MoreVertical className="w-4 h-4" />
-                            </button>
-
-                            {isMenuOpen && (
-                              <div className="absolute right-4 top-10 z-30 w-44 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-lg py-1.5 text-left text-xs animate-fadeIn">
+                            {readOnly ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedKey(item);
+                                  setViewState("detail");
+                                }}
+                                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-950/40 border border-primary-200 dark:border-primary-800 transition-colors inline-flex items-center gap-1.5"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>View</span>
+                              </button>
+                            ) : (
+                              <>
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setActiveMenuId(null);
-                                    setSelectedKey(item);
-                                    setViewState("detail");
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMenuId(isMenuOpen ? null : item.id);
                                   }}
-                                  className="w-full px-3 py-2 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center gap-2"
+                                  className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                                  title="Actions Menu"
                                 >
-                                  <Eye className="w-3.5 h-3.5 text-neutral-500" />
-                                  <span>View</span>
+                                  <MoreVertical className="w-4 h-4" />
                                 </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveMenuId(null);
-                                    handleOpenEditModal(item);
-                                  }}
-                                  className="w-full px-3 py-2 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center gap-2"
-                                >
-                                  <Edit3 className="w-3.5 h-3.5 text-neutral-500" />
-                                  <span>Edit</span>
-                                </button>
+                                {isMenuOpen && (
+                                  <div className="absolute right-4 top-10 z-30 w-44 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-lg py-1.5 text-left text-xs animate-fadeIn">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveMenuId(null);
+                                        setSelectedKey(item);
+                                        setViewState("detail");
+                                      }}
+                                      className="w-full px-3 py-2 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center gap-2"
+                                    >
+                                      <Eye className="w-3.5 h-3.5 text-neutral-500" />
+                                      <span>View</span>
+                                    </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveMenuId(null);
-                                    setSelectedKey(item);
-                                    setShowRegenerateModal(true);
-                                  }}
-                                  className="w-full px-3 py-2 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center gap-2"
-                                >
-                                  <RotateCw className="w-3.5 h-3.5 text-neutral-500" />
-                                  <span>Regenerate Key</span>
-                                </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveMenuId(null);
+                                        handleOpenEditModal(item);
+                                      }}
+                                      className="w-full px-3 py-2 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center gap-2"
+                                    >
+                                      <Edit3 className="w-3.5 h-3.5 text-neutral-500" />
+                                      <span>Edit</span>
+                                    </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveMenuId(null);
-                                    setSelectedKey(item);
-                                    setShowResetSpendModal(true);
-                                  }}
-                                  className="w-full px-3 py-2 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center gap-2"
-                                >
-                                  <RotateCcw className="w-3.5 h-3.5 text-neutral-500" />
-                                  <span>Reset Spend</span>
-                                </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveMenuId(null);
+                                        setSelectedKey(item);
+                                        setShowRegenerateModal(true);
+                                      }}
+                                      className="w-full px-3 py-2 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center gap-2"
+                                    >
+                                      <RotateCw className="w-3.5 h-3.5 text-neutral-500" />
+                                      <span>Regenerate Key</span>
+                                    </button>
 
-                                <hr className="my-1 border-neutral-100 dark:border-neutral-800" />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveMenuId(null);
+                                        setSelectedKey(item);
+                                        setShowResetSpendModal(true);
+                                      }}
+                                      className="w-full px-3 py-2 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center gap-2"
+                                    >
+                                      <RotateCcw className="w-3.5 h-3.5 text-neutral-500" />
+                                      <span>Reset Spend</span>
+                                    </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveMenuId(null);
-                                    setSelectedKey(item);
-                                    setShowBlockModal(true);
-                                  }}
-                                  className="w-full px-3 py-2 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30 flex items-center gap-2 font-medium"
-                                >
-                                  <Ban className="w-3.5 h-3.5" />
-                                  <span>{item.status === "Blocked" ? "Unblock Key" : "Block Key"}</span>
-                                </button>
+                                    <hr className="my-1 border-neutral-100 dark:border-neutral-800" />
 
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveMenuId(null);
-                                    setSelectedKey(item);
-                                    setShowDeleteModal(true);
-                                  }}
-                                  className="w-full px-3 py-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 font-medium"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span>Delete Key</span>
-                                </button>
-                              </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveMenuId(null);
+                                        setSelectedKey(item);
+                                        setShowBlockModal(true);
+                                      }}
+                                      className="w-full px-3 py-2 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30 flex items-center gap-2 font-medium"
+                                    >
+                                      <Ban className="w-3.5 h-3.5" />
+                                      <span>{item.status === "Blocked" ? "Unblock Key" : "Block Key"}</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveMenuId(null);
+                                        setSelectedKey(item);
+                                        setShowDeleteModal(true);
+                                      }}
+                                      className="w-full px-3 py-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 font-medium"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      <span>Delete Key</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </>
                             )}
                           </td>
                         </tr>
@@ -1334,83 +1368,30 @@ export default function VirtualKeyManagement() {
                 Back to Virtual Keys
               </button>
 
-              {/* Labeled Enterprise Header Buttons & Dropdown */}
-              <div className="flex items-center gap-2 action-menu-container">
-                <button
-                  type="button"
-                  onClick={() => setShowRegenerateModal(true)}
-                  className="px-3.5 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
-                >
-                  <RotateCw className="w-3.5 h-3.5 text-neutral-500" />
-                  <span>Regenerate Key</span>
-                </button>
-
-                {/* Secondary Actions Dropdown Button */}
-                <div className="relative">
+              {/* Labeled Enterprise Header Buttons & Dropdown (Hidden in Read-Only Mode) */}
+              {!readOnly && (
+                <div className="flex items-center gap-2 action-menu-container">
                   <button
                     type="button"
-                    onClick={() => setShowHeaderActionsMenu(!showHeaderActionsMenu)}
+                    onClick={() => setShowRegenerateModal(true)}
                     className="px-3.5 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
                   >
-                    <span>Actions</span>
-                    <ChevronDown className="w-3.5 h-3.5 text-neutral-500" />
+                    <RotateCw className="w-3.5 h-3.5 text-neutral-500" />
+                    <span>Regenerate Key</span>
                   </button>
 
-                  {showHeaderActionsMenu && (
-                    <div className="absolute right-0 top-10 z-30 w-48 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-lg py-1.5 text-left text-xs animate-fadeIn">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowHeaderActionsMenu(false);
-                          handleOpenEditModal(selectedKey);
-                        }}
-                        className="w-full px-3 py-2 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center gap-2"
-                      >
-                        <Edit3 className="w-3.5 h-3.5 text-neutral-500" />
-                        <span>Edit Virtual Key</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowHeaderActionsMenu(false);
-                          setShowResetSpendModal(true);
-                        }}
-                        className="w-full px-3 py-2 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 flex items-center gap-2"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5 text-neutral-500" />
-                        <span>Reset Spend</span>
-                      </button>
-
-                      <hr className="my-1 border-neutral-100 dark:border-neutral-800" />
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowHeaderActionsMenu(false);
-                          setShowBlockModal(true);
-                        }}
-                        className="w-full px-3 py-2 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/30 flex items-center gap-2 font-medium"
-                      >
-                        <Ban className="w-3.5 h-3.5" />
-                        <span>{selectedKey.status === "Blocked" ? "Unblock Key" : "Block Key"}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowHeaderActionsMenu(false);
-                          setShowDeleteModal(true);
-                        }}
-                        className="w-full px-3 py-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 font-medium"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Delete Key</span>
-                      </button>
-                    </div>
-                  )}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setShowHeaderActionsMenu(!showHeaderActionsMenu)}
+                      className="px-3.5 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-2xs"
+                    >
+                      <span>Actions</span>
+                      <ChevronDown className="w-3.5 h-3.5 text-neutral-500" />
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Page Information Header Summary Card */}
@@ -1463,15 +1444,17 @@ export default function VirtualKeyManagement() {
                   </div>
                 </div>
 
-                <div className="min-w-0">
-                  <div className="text-neutral-400 font-medium mb-1">Organization</div>
-                  <div className="font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5 min-w-0">
-                    <span className="truncate" title={selectedKey.organization}>{selectedKey.organization}</span>
-                    <button type="button" onClick={() => handleCopyText(selectedKey.orgId, "Copied successfully!")} title="Copy Org ID" className="shrink-0 p-0.5 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded">
-                      <Copy className="w-3 h-3 text-neutral-400 hover:text-primary-600 transition-colors" />
-                    </button>
+                {!readOnly && (
+                  <div className="min-w-0">
+                    <div className="text-neutral-400 font-medium mb-1">Organization</div>
+                    <div className="font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5 min-w-0">
+                      <span className="truncate" title={selectedKey.organization}>{selectedKey.organization}</span>
+                      <button type="button" onClick={() => handleCopyText(selectedKey.orgId, "Copied successfully!")} title="Copy Org ID" className="shrink-0 p-0.5 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded">
+                        <Copy className="w-3 h-3 text-neutral-400 hover:text-primary-600 transition-colors" />
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div className="min-w-0">
                   <div className="text-neutral-400 font-medium mb-1">Team</div>
@@ -1498,7 +1481,7 @@ export default function VirtualKeyManagement() {
             {/* Detail Tabs */}
             <div className="border-b border-neutral-200 dark:border-neutral-800 overflow-x-auto">
               <div className="flex gap-6 text-xs font-semibold min-w-max">
-                {(["overview", "configuration", "usage", "logs"] as const).map((tab) => (
+                {(readOnly ? ["overview", "usage", "logs"] as const : ["overview", "configuration", "usage", "logs"] as const).map((tab) => (
                   <button
                     key={tab}
                     onClick={() => setDetailTab(tab)}
@@ -1518,8 +1501,8 @@ export default function VirtualKeyManagement() {
             {/* TAB 1: OVERVIEW                                                           */}
             {/* ========================================================================= */}
             {detailTab === "overview" && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fadeIn">
-                <div className="lg:col-span-2 space-y-6">
+              <div className={readOnly ? "space-y-6 animate-fadeIn" : "grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fadeIn"}>
+                <div className={readOnly ? "space-y-6" : "lg:col-span-2 space-y-6"}>
                   
                   {/* Virtual Key Information Card */}
                   <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 space-y-4 shadow-2xs">
@@ -1535,9 +1518,9 @@ export default function VirtualKeyManagement() {
                           <span className="truncate">{selectedKey.secretKeyMasked}</span>
                           <button 
                             type="button" 
-                            onClick={() => handleCopyText("sk-litellm-512360370354dc140e72731f224b1916bee2a8e2920a71269250fde479762a1a", "Copied successfully!")}
+                            onClick={() => handleCopyText(selectedKey.keyId, "Virtual Key copied successfully.")}
                             className="text-neutral-400 hover:text-primary-600 p-1"
-                            title="Copy Full Secret Key"
+                            title="Copy Secret Key"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
@@ -1600,70 +1583,132 @@ export default function VirtualKeyManagement() {
                   </div>
                 </div>
 
-                {/* Right Timeline Card */}
-                <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 space-y-4">
-                  <h3 className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-primary-600" />
-                    Timeline Card (Recent Activity)
-                  </h3>
+                {/* Right Timeline Card (Hidden in Read-Only Mode) */}
+                {!readOnly && (
+                  <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 space-y-4">
+                    <h3 className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-primary-600" />
+                      Timeline Card (Recent Activity)
+                    </h3>
 
-                  <div className="space-y-4 text-xs">
-                    <div className="border-l-2 border-primary-500 pl-3 space-y-0.5">
-                      <div className="font-semibold text-neutral-900 dark:text-white">API Usage Executed</div>
-                      <div className="text-neutral-500">gpt-4o completion request (2,450 tokens)</div>
-                      <div className="text-[10px] text-neutral-400">Jul 24, 2026 3:26 PM</div>
-                    </div>
+                    <div className="space-y-4 text-xs">
+                      <div className="border-l-2 border-primary-500 pl-3 space-y-0.5">
+                        <div className="font-semibold text-neutral-900 dark:text-white">API Usage Executed</div>
+                        <div className="text-neutral-500">gpt-4o completion request (2,450 tokens)</div>
+                        <div className="text-[10px] text-neutral-400">Jul 24, 2026 3:26 PM</div>
+                      </div>
 
-                    <div className="border-l-2 border-emerald-500 pl-3 space-y-0.5">
-                      <div className="font-semibold text-neutral-900 dark:text-white">Budget Cap Updated</div>
-                      <div className="text-neutral-500">Cap set to $500.00 by {selectedKey.createdBy}</div>
-                      <div className="text-[10px] text-neutral-400">Jul 22, 2026 6:30 PM</div>
-                    </div>
+                      <div className="border-l-2 border-emerald-500 pl-3 space-y-0.5">
+                        <div className="font-semibold text-neutral-900 dark:text-white">Budget Cap Updated</div>
+                        <div className="text-neutral-500">Cap set to $500.00 by {selectedKey.createdBy}</div>
+                        <div className="text-[10px] text-neutral-400">Jul 22, 2026 8:30 PM</div>
+                      </div>
 
-                    <div className="border-l-2 border-blue-500 pl-3 space-y-0.5">
-                      <div className="font-semibold text-neutral-900 dark:text-white">Security Policies Attached</div>
-                      <div className="text-neutral-500">Rate Limiting & IP Whitelist assigned</div>
-                      <div className="text-[10px] text-neutral-400">Jul 21, 2026 10:15 AM</div>
-                    </div>
+                      <div className="border-l-2 border-blue-500 pl-3 space-y-0.5">
+                        <div className="font-semibold text-neutral-900 dark:text-white">Security Policies Attached</div>
+                        <div className="text-neutral-500">Rate Limiting & IP Whitelist assigned</div>
+                        <div className="text-[10px] text-neutral-400">Jul 21, 2026 10:15 AM</div>
+                      </div>
 
-                    <div className="border-l-2 border-purple-500 pl-3 space-y-0.5">
-                      <div className="font-semibold text-neutral-900 dark:text-white">Key Created</div>
-                      <div className="text-neutral-500">Provisioned for {selectedKey.organization}</div>
-                      <div className="text-[10px] text-neutral-400">{selectedKey.createdDate}</div>
+                      <div className="border-l-2 border-purple-500 pl-3 space-y-0.5">
+                        <div className="font-semibold text-neutral-900 dark:text-white">Key Created</div>
+                        <div className="text-neutral-500">Provisioned for {selectedKey.organization}</div>
+                        <div className="text-[10px] text-neutral-400">{selectedKey.createdDate}</div>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
             )}
 
             {/* ========================================================================= */}
-            {/* TAB 2: CONFIGURATION TAB                                                  */}
+            {/* TAB 2: CONFIGURATION TAB (READ-ONLY INFORMATIONAL CARDS)                  */}
             {/* ========================================================================= */}
             {detailTab === "configuration" && (
-              <div className="animate-fadeIn">
-                {/* Models Card */}
-                <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 space-y-3">
-                  <h3 className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-                    <Cpu className="w-4 h-4 text-primary-600" />
-                    Model Access Configuration
-                  </h3>
-                  <div className="space-y-2 text-xs">
-                    <div className="flex justify-between py-1 border-b border-neutral-100 dark:border-neutral-800">
-                      <span className="text-neutral-500">Allow All Models:</span>
-                      <span className="font-semibold">{selectedKey.models.includes("All Models") ? "True (Unrestricted)" : "False (Restricted)"}</span>
+              <div className="space-y-6 animate-fadeIn">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Provider & Credential Card */}
+                  <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                      <Server className="w-4 h-4 text-primary-600" />
+                      Provider & Credential Assignment
+                    </h3>
+                    <div className="space-y-2.5 text-xs">
+                      <div className="flex justify-between py-1.5 border-b border-neutral-100 dark:border-neutral-800">
+                        <span className="text-neutral-500 font-medium">Assigned Provider:</span>
+                        <span className="font-semibold text-neutral-900 dark:text-white">OpenAI / Anthropic Multi-Gateway</span>
+                      </div>
+                      <div className="flex justify-between py-1.5 border-b border-neutral-100 dark:border-neutral-800">
+                        <span className="text-neutral-500 font-medium">Assigned Credential:</span>
+                        <span className="font-mono text-neutral-800 dark:text-neutral-200">Default Enterprise Provider Key</span>
+                      </div>
+                      <div className="flex justify-between py-1.5 border-b border-neutral-100 dark:border-neutral-800">
+                        <span className="text-neutral-500 font-medium">Routing Strategy:</span>
+                        <span className="font-semibold text-neutral-900 dark:text-white">Lowest Latency Round Robin</span>
+                      </div>
                     </div>
-                    <div className="flex justify-between py-1 border-b border-neutral-100 dark:border-neutral-800">
-                      <span className="text-neutral-500">Model Count:</span>
-                      <span className="font-semibold">{selectedKey.models.length} Permitted</span>
+                  </div>
+
+                  {/* Model Access & Fallbacks Card */}
+                  <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                      <Cpu className="w-4 h-4 text-emerald-600" />
+                      Model Access & Fallbacks
+                    </h3>
+                    <div className="space-y-2.5 text-xs">
+                      <div className="flex justify-between py-1.5 border-b border-neutral-100 dark:border-neutral-800">
+                        <span className="text-neutral-500 font-medium">Allow All Models:</span>
+                        <span className="font-semibold">{selectedKey.models.includes("All Models") ? "True (Unrestricted)" : "False (Restricted)"}</span>
+                      </div>
+                      <div className="flex justify-between py-1.5 border-b border-neutral-100 dark:border-neutral-800">
+                        <span className="text-neutral-500 font-medium">Fallback Models:</span>
+                        <span className="font-mono text-neutral-800 dark:text-neutral-200">gpt-4o-mini, claude-3-haiku</span>
+                      </div>
+                      <div>
+                        <div className="text-neutral-500 font-medium mb-1.5">Permitted Models:</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {selectedKey.models.map((m) => (
+                            <span key={m} className="px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 font-medium text-neutral-800 dark:text-neutral-200">
+                              {m}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <div className="text-neutral-500 mb-1.5">Selected Models:</div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {selectedKey.models.map((m) => (
-                          <span key={m} className="px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 font-medium text-neutral-800 dark:text-neutral-200">
-                            {m}
-                          </span>
-                        ))}
+                  </div>
+
+                  {/* Regions & Environments Card */}
+                  <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-blue-600" />
+                      Regions & Environment Scoping
+                    </h3>
+                    <div className="space-y-2.5 text-xs">
+                      <div className="flex justify-between py-1.5 border-b border-neutral-100 dark:border-neutral-800">
+                        <span className="text-neutral-500 font-medium">Allowed Regions:</span>
+                        <span className="font-semibold text-neutral-900 dark:text-white">US-East, US-West, EU-Central</span>
+                      </div>
+                      <div className="flex justify-between py-1.5 border-b border-neutral-100 dark:border-neutral-800">
+                        <span className="text-neutral-500 font-medium">Allowed Environments:</span>
+                        <span className="font-semibold text-neutral-900 dark:text-white">Default, Production, Staging</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Advanced Settings Card */}
+                  <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 space-y-3">
+                    <h3 className="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                      <Lock className="w-4 h-4 text-purple-600" />
+                      Advanced Gateway Rules (Read-Only)
+                    </h3>
+                    <div className="space-y-2.5 text-xs">
+                      <div className="flex justify-between py-1.5 border-b border-neutral-100 dark:border-neutral-800">
+                        <span className="text-neutral-500 font-medium">PII Guardrail:</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">ENABLED</span>
+                      </div>
+                      <div className="flex justify-between py-1.5 border-b border-neutral-100 dark:border-neutral-800">
+                        <span className="text-neutral-500 font-medium">Auto Rotation Cycle:</span>
+                        <span className="font-semibold">Every 90 Days</span>
                       </div>
                     </div>
                   </div>

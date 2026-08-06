@@ -3,6 +3,8 @@ import {
   Building2,
   Map,
   Sparkles,
+  Activity,
+  Cpu,
 } from "lucide-react";
 
 export interface SubMenuItem {
@@ -39,6 +41,26 @@ export const getNavigationData = (
       icon: Sparkles,
       onClick: () => onNavigate("playground"),
       active: currentPage === "playground",
+    },
+    {
+      id: "ai-gateway",
+      label: "AI Gateway",
+      icon: Cpu,
+      subItems: [
+        {
+          id: "virtual-key",
+          label: "Virtual Key",
+          onClick: () => onNavigate("virtual-key"),
+          active: currentPage === "virtual-key" || currentPage === "virtual-keys",
+        },
+      ],
+    },
+    {
+      id: "logs",
+      label: "Request Logs",
+      icon: Activity,
+      onClick: () => onNavigate("logs"),
+      active: currentPage === "logs" || currentPage === "request-logs",
     },
     {
       id: "site-map",

@@ -40,7 +40,7 @@ export default function MyProfile({ onNavigate }: MyProfileProps) {
   const [email, setEmail] = useState("john.doe@company.com");
   const [phone, setPhone] = useState("+1 (555) 019-2834");
   const [jobTitle, setJobTitle] = useState("User");
-  const [department, setDepartment] = useState("Platform Operations & Governance");
+  const [team, setTeam] = useState("Platform Operations & Governance");
   const [timezone, setTimezone] = useState("(UTC-05:00) Eastern Time (US & Canada)");
 
   // Read-only profile metadata
@@ -145,7 +145,7 @@ export default function MyProfile({ onNavigate }: MyProfileProps) {
     setEmail("john.doe@company.com");
     setPhone("+1 (555) 019-2834");
     setJobTitle("User");
-    setDepartment("Platform Operations & Governance");
+    setTeam("Platform Operations & Governance");
     setTimezone("(UTC-05:00) Eastern Time (US & Canada)");
     setFormTouched(false);
     toast.info("Refreshed profile data.");
@@ -452,17 +452,23 @@ export default function MyProfile({ onNavigate }: MyProfileProps) {
                   />
                 </div>
 
-                {/* Department */}
+                {/* Team (Read-only) */}
                 <div className="space-y-1.5">
-                  <label className="block font-semibold text-neutral-800 dark:text-neutral-200">
-                    Department
-                  </label>
+                  <div className="flex items-center justify-between">
+                    <label className="block font-semibold text-neutral-800 dark:text-neutral-200">
+                      Team
+                    </label>
+                    <span className="text-[10px] font-mono text-neutral-400 flex items-center gap-0.5">
+                      <Lock className="w-3 h-3" /> Read-only
+                    </span>
+                  </div>
                   <input
                     type="text"
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
+                    value={team}
+                    disabled
+                    readOnly
                     placeholder="e.g. Platform Operations & Governance"
-                    className="w-full h-10 px-3 bg-white dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg font-semibold text-neutral-900 dark:text-white focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
+                    className="w-full h-10 px-3 bg-neutral-100 dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-800 rounded-lg font-semibold text-neutral-500 dark:text-neutral-400 cursor-not-allowed select-none"
                   />
                 </div>
 
