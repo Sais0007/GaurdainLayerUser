@@ -1,37 +1,21 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { 
   ArrowUpRight, 
   ArrowDownRight, 
   RefreshCw, 
   Calendar as CalendarIcon, 
   Download, 
-  MoreVertical, 
   Search, 
-  CheckCircle2, 
   AlertTriangle, 
-  Settings, 
-  Plus, 
-  Activity, 
   Cpu, 
   Database, 
-  HardDrive, 
-  Clock, 
-  ChevronDown, 
-  Check, 
-  Info,
-  Layers,
-  HelpCircle,
-  Sparkles,
-  TrendingUp,
-  Inbox,
-  Filter,
-  DollarSign,
-  ShieldCheck,
-  Zap,
-  BarChart3,
-  Server,
-  KeyRound,
-  Users
+  Activity, 
+  TrendingUp, 
+  Inbox, 
+  Filter, 
+  DollarSign, 
+  ShieldCheck, 
+  Sparkles 
 } from "lucide-react";
 import { 
   AreaChart, 
@@ -47,14 +31,11 @@ import {
   ResponsiveContainer, 
   PieChart, 
   Pie, 
-  Cell, 
-  Legend 
+  Cell 
 } from 'recharts';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardAction } from "./ui/card";
+import { Card, CardHeader, CardTitle, CardDescription } from "./ui/card";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
-import { Badge } from "./ui/badge";
-import { Progress } from "./ui/progress";
 import { cn } from "./ui/utils";
 import { PageHeader } from "./hb/listing/PageHeader";
 import { SunburstChartCard, SunburstNode } from "./SunburstChartCard";
@@ -95,12 +76,6 @@ const modelUsageDistribution = [
   { model: 'gpt-4o', requests: 9260, spend: 92.60, color: '#3b82f6' },
   { model: 'claude-3-5-sonnet', requests: 3560, spend: 35.60, color: '#8b5cf6' },
   { model: 'gemini-2.5-flash', requests: 1430, spend: 14.30, color: '#10b981' },
-];
-
-const providerBreakdown = [
-  { name: 'OpenAI', value: 65, color: '#3b82f6' },
-  { name: 'Anthropic', value: 25, color: '#8b5cf6' },
-  { name: 'Google Gemini', value: 10, color: '#10b981' },
 ];
 
 const tokenSplitData = [
@@ -145,14 +120,6 @@ const userRequestRows = [
 const userVirtualKeyRows = [
   { alias: 'prod-ai-service', keyId: '51236037...', model: 'gpt-4o, claude-3-5-sonnet', budget: '$500.00', spend: '$142.50', progress: 28.5, status: 'Active', tpm: '100,000', rpm: '1,000' },
   { alias: 'qa-regression-sandbox', keyId: '9b8a7c6d...', model: 'gpt-4o, llama-3-70b', budget: '$100.00', spend: '$100.00', progress: 100.0, status: 'Expired', tpm: '20,000', rpm: '200' },
-];
-
-// Activity Timeline Items
-const timelineEvents = [
-  { id: 1, title: 'API Completion Executed', time: '12 minutes ago', type: 'success', detail: 'gpt-4o request processed successfully (2,450 tokens, 124ms).' },
-  { id: 2, title: 'Budget Spend Evaluated', time: '2 hours ago', type: 'info', detail: 'Spend threshold evaluated ($142.50 of $500.00 monthly budget cap).' },
-  { id: 3, title: 'Rate Limit Warning Check', time: '1 day ago', type: 'warning', detail: 'Peak throughput evaluated at 42.5k TPM (within 100k limit).' },
-  { id: 4, title: 'Virtual Key Provisioned', time: '5 days ago', type: 'success', detail: 'Virtual key prod-ai-service validated for Sales Team.' },
 ];
 
 // Hierarchical Spend Data for Sunburst Chart Card
@@ -225,7 +192,7 @@ function Sparkline({ data, trend }: { data: number[]; trend: string }) {
       <svg className="w-full h-full overflow-visible" viewBox={`0 0 ${width} ${height}`}>
         <polyline
           fill="none"
-          className={strokeColor}
+          className={cn(strokeColor, "transition-all duration-200 group-hover:stroke-width-2.5")}
           strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -274,7 +241,7 @@ function StateWrapper({
           <AlertTriangle className="w-10 h-10 text-error-500 mb-3 stroke-[1.2]" />
           <h4 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">Execution Error</h4>
           <p className="text-xs text-neutral-500 mt-1 max-w-[260px] mb-4">Could not load dashboard data logs.</p>
-          <Button size="sm" onClick={onRetry} variant="outline" className="border-error-200 text-error-600 hover:bg-error-50 dark:hover:bg-error-950/30">
+          <Button size="sm" onClick={onRetry} variant="outline" className="border-error-200 text-error-600 hover:bg-error-50 dark:hover:bg-error-950/30 active:scale-95 transition-all">
             Retry Connection
           </Button>
         </Card>
@@ -338,6 +305,31 @@ const TableSkeleton = () => (
   </Card>
 );
 
+// Custom Tooltip Formatter for Recharts
+const CustomChartTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 shadow-lg text-xs space-y-1 z-50">
+        <div className="font-bold text-neutral-900 dark:text-white border-b border-neutral-100 dark:border-neutral-800 pb-1 mb-1">
+          {label}
+        </div>
+        {payload.map((entry: any, index: number) => (
+          <div key={`item-${index}`} className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-neutral-500 dark:text-neutral-400">
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color || entry.fill }} />
+              {entry.name || entry.dataKey}:
+            </span>
+            <span className="font-mono font-bold text-neutral-900 dark:text-white">
+              {typeof entry.value === 'number' ? entry.value.toLocaleString() : entry.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return null;
+};
+
 // ==========================================
 // 3. MAIN USER DASHBOARD COMPONENT
 // ==========================================
@@ -352,7 +344,6 @@ export default function Dashboard() {
   const [filterModel, setFilterModel] = useState('All');
   const [filterProvider, setFilterProvider] = useState('All');
   const [dateRange, setDateRange] = useState('30-days');
-  const [searchQuery, setSearchQuery] = useState('');
 
   const handleRetry = () => {
     setState('loading');
@@ -367,7 +358,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="p-6 bg-neutral-50 dark:bg-neutral-950 min-h-screen">
+    <div className="p-6 bg-neutral-50 dark:bg-neutral-950 min-h-screen transition-colors duration-200">
       <div className="max-w-[100%] mx-auto space-y-6">
 
         {/* ================= 1. PAGE HEADER & REALTIME STATE MANAGER ================= */}
@@ -378,17 +369,17 @@ export default function Dashboard() {
         >
           <div className="flex flex-wrap items-center gap-3">
             {/* Realtime State Toggler */}
-            <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800/80 p-1 rounded-lg border border-neutral-200 dark:border-neutral-800">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 px-2">State:</span>
+            <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800/80 p-1 rounded-lg border border-neutral-200 dark:border-neutral-800 shadow-2xs">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 px-2 select-none">State:</span>
               {(['normal', 'loading', 'empty', 'error'] as const).map((s) => (
                 <button
                   key={s}
                   onClick={() => setState(s)}
                   className={cn(
-                    "px-3 py-1 text-xs font-semibold rounded-md transition-all capitalize",
+                    "px-3 py-1 text-xs font-semibold rounded-md transition-all duration-150 capitalize cursor-pointer active:scale-95 select-none",
                     state === s
-                      ? "bg-white dark:bg-neutral-900 shadow-sm text-neutral-900 dark:text-white"
-                      : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-300"
+                      ? "bg-white dark:bg-neutral-900 shadow-sm text-neutral-900 dark:text-white font-bold"
+                      : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-300 hover:bg-neutral-200/50 dark:hover:bg-neutral-700/50"
                   )}
                 >
                   {s}
@@ -398,13 +389,22 @@ export default function Dashboard() {
 
             {/* Sync & Export */}
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={handleExport} className="h-9 text-xs border-neutral-200 dark:border-neutral-800">
-                <Download className="w-3.5 h-3.5 mr-2" />
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleExport} 
+                className="h-9 text-xs border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 active:scale-95 transition-all duration-150 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 mr-2 text-neutral-500 group-hover:text-neutral-900" />
                 Export
               </Button>
 
-              <Button size="sm" className="h-9 text-xs bg-primary-600 hover:bg-primary-700 text-white dark:bg-primary-500 dark:hover:bg-primary-600" onClick={handleRetry}>
-                <RefreshCw className="w-3.5 h-3.5 mr-2" />
+              <Button 
+                size="sm" 
+                className="h-9 text-xs bg-primary-600 hover:bg-primary-700 text-white dark:bg-primary-500 dark:hover:bg-primary-600 active:scale-95 transition-all duration-150 cursor-pointer" 
+                onClick={handleRetry}
+              >
+                <RefreshCw className={cn("w-3.5 h-3.5 mr-2", state === 'loading' && "animate-spin")} />
                 Sync
               </Button>
             </div>
@@ -412,10 +412,10 @@ export default function Dashboard() {
         </PageHeader>
 
         {/* ================= 2. USER PERMISSION SCOPED FILTERS BAR ================= */}
-        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs transition-all duration-200 hover:border-neutral-300 dark:hover:border-neutral-700">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 text-neutral-500 font-semibold pr-2 border-r border-neutral-200 dark:border-neutral-800">
-              <Filter className="w-3.5 h-3.5 text-primary-600" />
+              <Filter className="w-3.5 h-3.5 text-primary-600 dark:text-primary-400" />
               <span>Filters:</span>
             </div>
 
@@ -425,7 +425,7 @@ export default function Dashboard() {
               <select
                 value={filterTeam}
                 onChange={(e) => setFilterTeam(e.target.value)}
-                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 hover:border-primary-400 dark:hover:border-primary-600 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200 transition-all duration-200 outline-none cursor-pointer"
               >
                 <option value="All">All Accessible Teams</option>
                 <option value="Sales Team">Sales Team</option>
@@ -439,7 +439,7 @@ export default function Dashboard() {
               <select
                 value={filterKey}
                 onChange={(e) => setFilterKey(e.target.value)}
-                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 hover:border-primary-400 dark:hover:border-primary-600 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200 transition-all duration-200 outline-none cursor-pointer"
               >
                 <option value="All">All Virtual Keys</option>
                 <option value="prod-ai-service">prod-ai-service</option>
@@ -453,7 +453,7 @@ export default function Dashboard() {
               <select
                 value={filterModel}
                 onChange={(e) => setFilterModel(e.target.value)}
-                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 hover:border-primary-400 dark:hover:border-primary-600 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200 transition-all duration-200 outline-none cursor-pointer"
               >
                 <option value="All">All Permitted Models</option>
                 <option value="gpt-4o">gpt-4o</option>
@@ -468,7 +468,7 @@ export default function Dashboard() {
               <select
                 value={filterProvider}
                 onChange={(e) => setFilterProvider(e.target.value)}
-                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 hover:border-primary-400 dark:hover:border-primary-600 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200 transition-all duration-200 outline-none cursor-pointer"
               >
                 <option value="All">All Providers</option>
                 <option value="OpenAI">OpenAI</option>
@@ -484,7 +484,7 @@ export default function Dashboard() {
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs font-semibold"
+              className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 hover:border-primary-400 dark:hover:border-primary-600 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 rounded-lg px-3 py-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200 transition-all duration-200 outline-none cursor-pointer"
             >
               <option value="today">Today</option>
               <option value="7-days">Last 7 Days</option>
@@ -495,7 +495,7 @@ export default function Dashboard() {
         </div>
 
         {/* ================= 3. TOP DASHBOARD NAVIGATION TABS (6 TABS) ================= */}
-        <div className="border-b border-neutral-200 dark:border-neutral-800 flex items-center gap-6 text-sm font-medium overflow-x-auto">
+        <div className="border-b border-neutral-200 dark:border-neutral-800 flex items-center gap-3 text-xs font-medium overflow-x-auto pb-1">
           {[
             { id: 'overview', label: 'Overview', icon: LayoutDashboardIcon },
             { id: 'spend', label: 'Spend & Budget', icon: DollarSign },
@@ -512,13 +512,13 @@ export default function Dashboard() {
                 type="button"
                 onClick={() => setActiveTab(tab.id as DashboardTab)}
                 className={cn(
-                  "pb-3 font-semibold transition-all relative flex items-center gap-2 whitespace-nowrap",
+                  "px-3.5 py-2 font-semibold rounded-lg transition-all duration-200 flex items-center gap-2 whitespace-nowrap cursor-pointer select-none",
                   isActive
-                    ? "text-primary-600 dark:text-primary-400 border-b-2 border-primary-600 dark:border-primary-400 font-bold"
-                    : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
+                    ? "bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 border border-primary-200 dark:border-primary-800/60 font-bold shadow-2xs"
+                    : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
                 )}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className={cn("w-4 h-4 transition-transform duration-150", isActive ? "text-primary-600 dark:text-primary-400 scale-110" : "text-neutral-400")} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -553,19 +553,19 @@ export default function Dashboard() {
                     </Card>
                   }
                 >
-                  <Card className="p-5 hover:shadow-md transition-shadow relative overflow-hidden group">
+                  <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 transition-all duration-200 hover:shadow-md hover:border-primary-300 dark:hover:border-primary-700 hover:-translate-y-0.5 cursor-pointer group relative overflow-hidden">
                     <div className="flex justify-between items-start">
-                      <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+                      <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider group-hover:text-neutral-900 dark:group-hover:text-white transition-colors">
                         {kpi.title}
                       </div>
-                      <div className="w-8 h-8 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800 flex items-center justify-center text-neutral-500 dark:text-neutral-400 group-hover:scale-105 transition-transform">
-                        {kpi.trend === 'up' ? <TrendingUp className="w-4 h-4 text-success-600" /> : <TrendingUp className="w-4 h-4 text-error-500 rotate-90" />}
+                      <div className="w-8 h-8 rounded-lg bg-neutral-50 dark:bg-neutral-800 border border-neutral-100 dark:border-neutral-700 flex items-center justify-center text-neutral-500 group-hover:bg-primary-50 dark:group-hover:bg-primary-950/50 group-hover:text-primary-600 dark:group-hover:text-primary-400 group-hover:border-primary-200 dark:group-hover:border-primary-800 group-hover:scale-110 transition-all duration-200">
+                        {kpi.trend === 'up' ? <TrendingUp className="w-4 h-4 text-success-600 group-hover:scale-110 transition-transform" /> : <TrendingUp className="w-4 h-4 text-error-500 rotate-90 group-hover:scale-110 transition-transform" />}
                       </div>
                     </div>
 
                     <div className="flex items-end justify-between mt-4">
                       <div className="space-y-1">
-                        <div className="text-2xl font-bold text-neutral-900 dark:text-white tracking-tight">
+                        <div className="text-2xl font-bold text-neutral-900 dark:text-white tracking-tight group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
                           {kpi.value}
                         </div>
                         <div className="flex items-center gap-1 text-[11px]">
@@ -590,7 +590,7 @@ export default function Dashboard() {
             {/* Primary Charts (Area & Line) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-                <Card className="p-6">
+                <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 transition-all duration-200 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700">
                   <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-row items-center justify-between">
                     <div>
                       <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Spend & Billing Distribution</CardTitle>
@@ -602,15 +602,15 @@ export default function Dashboard() {
                       <AreaChart data={monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                         <defs>
                           <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2}/>
+                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.25}/>
                             <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
                         <XAxis dataKey="name" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
                         <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
-                        <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                        <Area type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#colorRev)" />
+                        <Tooltip content={<CustomChartTooltip />} />
+                        <Area type="monotone" dataKey="revenue" name="Spend ($)" stroke="#3b82f6" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRev)" />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -618,7 +618,7 @@ export default function Dashboard() {
               </StateWrapper>
 
               <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-                <Card className="p-6">
+                <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 transition-all duration-200 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700">
                   <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-row items-center justify-between">
                     <div>
                       <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Request Volume Growth</CardTitle>
@@ -631,8 +631,8 @@ export default function Dashboard() {
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
                         <XAxis dataKey="name" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
                         <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
-                        <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                        <Line type="monotone" dataKey="users" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                        <Tooltip content={<CustomChartTooltip />} />
+                        <Line type="monotone" dataKey="users" name="Requests" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 7, strokeWidth: 2 }} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
@@ -651,7 +651,7 @@ export default function Dashboard() {
 
             {/* Audit Transactions Table */}
             <StateWrapper state={state} loadingView={<TableSkeleton />}>
-              <Card className="p-6">
+              <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 transition-all duration-200 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700">
                 <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-col md:flex-row items-start md:items-center justify-between gap-4">
                   <div>
                     <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">User Request Log Ledger</CardTitle>
@@ -674,16 +674,16 @@ export default function Dashboard() {
                     </thead>
                     <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 text-neutral-800 dark:text-neutral-200 bg-white dark:bg-neutral-900">
                       {userRequestRows.map((row) => (
-                        <tr key={row.id} className="hover:bg-neutral-50/50 dark:hover:bg-neutral-900/50 transition-colors">
-                          <td className="px-4 py-3 font-mono font-semibold text-neutral-600 dark:text-neutral-400">{row.id}</td>
-                          <td className="px-4 py-3 font-semibold">{row.key}</td>
+                        <tr key={row.id} className="hover:bg-primary-50/40 dark:hover:bg-primary-950/20 transition-colors duration-150 cursor-pointer group">
+                          <td className="px-4 py-3 font-mono font-semibold text-neutral-600 dark:text-neutral-400 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">{row.id}</td>
+                          <td className="px-4 py-3 font-semibold group-hover:text-neutral-900 dark:group-hover:text-white transition-colors">{row.key}</td>
                           <td className="px-4 py-3 font-mono">{row.model}</td>
                           <td className="px-4 py-3 font-mono">{row.tokens}</td>
                           <td className="px-4 py-3 font-bold text-emerald-600">{row.cost}</td>
                           <td className="px-4 py-3 text-neutral-500">{row.date}</td>
                           <td className="px-4 py-3">
                             <span className={cn(
-                              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase",
+                              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase group-hover:scale-105 transition-transform duration-150",
                               row.status === 'completed' 
                                 ? 'bg-success-50/55 border-success-200 text-success-700 dark:bg-success-950/20 dark:border-success-800 dark:text-success-400'
                                 : 'bg-error-50/55 border-error-200 text-error-700 dark:bg-error-950/20 dark:border-error-800 dark:text-error-400'
@@ -708,25 +708,25 @@ export default function Dashboard() {
         {activeTab === 'spend' && (
           <div className="space-y-6 animate-fadeIn">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Current Spend</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">$142.50</div>
                 <div className="text-[11px] text-emerald-600 font-medium mt-1">28.5% of $500 cap</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Monthly Budget Cap</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">$500.00</div>
                 <div className="text-[11px] text-neutral-400 mt-1">Resets 1st of month</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Remaining Budget</div>
                 <div className="text-2xl font-bold font-mono text-emerald-600 mt-2">$357.50</div>
                 <div className="text-[11px] text-emerald-600 font-medium mt-1">71.5% available</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-amber-300 dark:hover:border-amber-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Soft Cap Alert Threshold</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">80.0%</div>
                 <div className="text-[11px] text-neutral-400 mt-1">Notify at $400.00</div>
@@ -736,7 +736,7 @@ export default function Dashboard() {
             {/* Cumulative Spend Trend & Model Cost Breakdown */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-                <Card className="p-6">
+                <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200">
                   <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
                     <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Cumulative Monthly Spend Trend</CardTitle>
                     <CardDescription className="text-xs text-neutral-500">Tracked spend progression against monthly budget threshold.</CardDescription>
@@ -747,8 +747,8 @@ export default function Dashboard() {
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
                         <XAxis dataKey="name" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
                         <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
-                        <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                        <Area type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2} fill="#10b981" fillOpacity={0.15} />
+                        <Tooltip content={<CustomChartTooltip />} />
+                        <Area type="monotone" dataKey="revenue" name="Spend ($)" stroke="#10b981" strokeWidth={2.5} fill="#10b981" fillOpacity={0.15} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -756,7 +756,7 @@ export default function Dashboard() {
               </StateWrapper>
 
               <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-                <Card className="p-6">
+                <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200">
                   <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
                     <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Spend Breakdown by Model</CardTitle>
                     <CardDescription className="text-xs text-neutral-500">Proportional spend across permitted AI models.</CardDescription>
@@ -767,8 +767,8 @@ export default function Dashboard() {
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
                         <XAxis dataKey="model" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
                         <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                        <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                        <Bar dataKey="spend" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={32} />
+                        <Tooltip content={<CustomChartTooltip />} />
+                        <Bar dataKey="spend" name="Spend ($)" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={32} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -777,7 +777,7 @@ export default function Dashboard() {
             </div>
 
             {/* Virtual Key Budget Consumption Table */}
-            <Card className="p-6">
+            <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200">
               <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
                 <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Assigned Virtual Key Budget Caps</CardTitle>
                 <CardDescription className="text-xs text-neutral-500">Per-key budget allocations and consumption rates.</CardDescription>
@@ -785,7 +785,7 @@ export default function Dashboard() {
               <div className="overflow-x-auto border border-neutral-200 dark:border-neutral-800 rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 font-semibold">
+                    <tr className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 font-semibold select-none">
                       <th className="px-4 py-3">Key Alias</th>
                       <th className="px-4 py-3">Key ID</th>
                       <th className="px-4 py-3">Assigned Models</th>
@@ -797,8 +797,8 @@ export default function Dashboard() {
                   </thead>
                   <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 bg-white dark:bg-neutral-900">
                     {userVirtualKeyRows.map((k) => (
-                      <tr key={k.alias} className="hover:bg-neutral-50/50">
-                        <td className="px-4 py-3 font-semibold">{k.alias}</td>
+                      <tr key={k.alias} className="hover:bg-primary-50/40 dark:hover:bg-primary-950/20 transition-colors duration-150 cursor-pointer group">
+                        <td className="px-4 py-3 font-semibold group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">{k.alias}</td>
                         <td className="px-4 py-3 font-mono text-neutral-500">{k.keyId}</td>
                         <td className="px-4 py-3 text-neutral-500">{k.model}</td>
                         <td className="px-4 py-3 font-mono">{k.budget}</td>
@@ -806,7 +806,7 @@ export default function Dashboard() {
                         <td className="px-4 py-3 font-mono">{k.progress}%</td>
                         <td className="px-4 py-3">
                           <span className={cn(
-                            "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                            "px-2 py-0.5 rounded-full text-[10px] font-bold border group-hover:scale-105 transition-transform duration-150 inline-block",
                             k.status === 'Active' ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-neutral-100 text-neutral-600 border-neutral-200"
                           )}>
                             {k.status}
@@ -827,25 +827,25 @@ export default function Dashboard() {
         {activeTab === 'requests' && (
           <div className="space-y-6 animate-fadeIn">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-primary-300 dark:hover:border-primary-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Total Requests</div>
                 <div className="text-2xl font-bold text-neutral-900 dark:text-white mt-2">14,250</div>
                 <div className="text-[11px] text-success-600 font-medium mt-1">+8.4% this week</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Success Rate</div>
                 <div className="text-2xl font-bold text-emerald-600 mt-2">99.2%</div>
                 <div className="text-[11px] text-emerald-600 font-medium mt-1">14,136 successful</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Average Latency</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">124 ms</div>
                 <div className="text-[11px] text-success-600 font-medium mt-1">-12ms optimization</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Peak RPS</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">142 req/s</div>
                 <div className="text-[11px] text-neutral-400 mt-1">Peak throughput</div>
@@ -854,7 +854,7 @@ export default function Dashboard() {
 
             {/* Request Volume & Status Breakdown */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <Card className="p-6 lg:col-span-2">
+              <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200 lg:col-span-2">
                 <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
                   <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">API Request Throughput (Reqs/min)</CardTitle>
                   <CardDescription className="text-xs text-neutral-500">24-hour request traffic volume curve.</CardDescription>
@@ -865,14 +865,14 @@ export default function Dashboard() {
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
                       <XAxis dataKey="time" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
                       <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
-                      <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                      <Area type="monotone" dataKey="rpm" stroke="#3b82f6" strokeWidth={2} fill="#3b82f6" fillOpacity={0.15} />
+                      <Tooltip content={<CustomChartTooltip />} />
+                      <Area type="monotone" dataKey="rpm" name="RPM" stroke="#3b82f6" strokeWidth={2.5} fill="#3b82f6" fillOpacity={0.15} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </Card>
 
-              <Card className="p-6">
+              <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200">
                 <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
                   <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Request Status Breakdown</CardTitle>
                   <CardDescription className="text-xs text-neutral-500">Success vs Failure proportion.</CardDescription>
@@ -895,7 +895,7 @@ export default function Dashboard() {
                         <Cell fill="#10b981" />
                         <Cell fill="#ef4444" />
                       </Pie>
-                      <Tooltip />
+                      <Tooltip content={<CustomChartTooltip />} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
@@ -914,25 +914,25 @@ export default function Dashboard() {
         {activeTab === 'tokens' && (
           <div className="space-y-6 animate-fadeIn">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-purple-300 dark:hover:border-purple-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Total Tokens</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">382,900</div>
                 <div className="text-[11px] text-success-600 font-medium mt-1">+18.6% this month</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Prompt Tokens</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">124,500</div>
                 <div className="text-[11px] text-neutral-400 mt-1">32.5% of total</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-purple-300 dark:hover:border-purple-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Completion Tokens</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">258,400</div>
                 <div className="text-[11px] text-neutral-400 mt-1">67.5% of total</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Avg Tokens / Request</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">27 Tokens</div>
                 <div className="text-[11px] text-neutral-400 mt-1">Efficiency metric</div>
@@ -941,7 +941,7 @@ export default function Dashboard() {
 
             {/* Token Consumption & Split */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="p-6">
+              <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200">
                 <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
                   <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Token Consumption Over Time</CardTitle>
                   <CardDescription className="text-xs text-neutral-500">Cumulative token throughput curve.</CardDescription>
@@ -952,14 +952,14 @@ export default function Dashboard() {
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
                       <XAxis dataKey="name" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
                       <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
-                      <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                      <Area type="monotone" dataKey="tokens" stroke="#8b5cf6" strokeWidth={2} fill="#8b5cf6" fillOpacity={0.15} />
+                      <Tooltip content={<CustomChartTooltip />} />
+                      <Area type="monotone" dataKey="tokens" name="Tokens" stroke="#8b5cf6" strokeWidth={2.5} fill="#8b5cf6" fillOpacity={0.15} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </Card>
 
-              <Card className="p-6">
+              <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200">
                 <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
                   <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Prompt vs Completion Token Split</CardTitle>
                   <CardDescription className="text-xs text-neutral-500">Daily breakdown of prompt input vs output completion tokens.</CardDescription>
@@ -970,7 +970,7 @@ export default function Dashboard() {
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
                       <XAxis dataKey="name" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
                       <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                      <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
+                      <Tooltip content={<CustomChartTooltip />} />
                       <Bar dataKey="prompt" name="Prompt Tokens" stackId="a" fill="#3b82f6" barSize={24} />
                       <Bar dataKey="completion" name="Completion Tokens" stackId="a" fill="#8b5cf6" radius={[4, 4, 0, 0]} barSize={24} />
                     </BarChart>
@@ -987,25 +987,25 @@ export default function Dashboard() {
         {activeTab === 'reliability' && (
           <div className="space-y-6 animate-fadeIn">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Platform Uptime</div>
                 <div className="text-2xl font-bold font-mono text-emerald-600 mt-2">99.98%</div>
                 <div className="text-[11px] text-emerald-600 font-medium mt-1">30-day verified SLA</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Success Rate</div>
                 <div className="text-2xl font-bold text-neutral-900 dark:text-white mt-2">99.2%</div>
                 <div className="text-[11px] text-neutral-400 mt-1">Optimal execution</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-rose-300 dark:hover:border-rose-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Total Error Events</div>
                 <div className="text-2xl font-bold text-rose-600 mt-2">11</div>
                 <div className="text-[11px] text-neutral-400 mt-1">401/429/500 total</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Mean Time to Recovery</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">1.2 s</div>
                 <div className="text-[11px] text-emerald-600 font-medium mt-1">Auto-failover active</div>
@@ -1014,7 +1014,7 @@ export default function Dashboard() {
 
             {/* Success vs Failure Rate & Error Distribution */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="p-6">
+              <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200">
                 <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
                   <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Success vs Failure Rate (%)</CardTitle>
                   <CardDescription className="text-xs text-neutral-500">24-hour SLA reliability tracking.</CardDescription>
@@ -1025,14 +1025,14 @@ export default function Dashboard() {
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
                       <XAxis dataKey="time" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
                       <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} domain={[98, 100]} />
-                      <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                      <Line type="monotone" dataKey="success" name="Success Rate %" stroke="#10b981" strokeWidth={2} dot={false} />
+                      <Tooltip content={<CustomChartTooltip />} />
+                      <Line type="monotone" dataKey="success" name="Success Rate %" stroke="#10b981" strokeWidth={2.5} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
               </Card>
 
-              <Card className="p-6">
+              <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200">
                 <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
                   <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Error Code Distribution</CardTitle>
                   <CardDescription className="text-xs text-neutral-500">Categorized error causes across gateway requests.</CardDescription>
@@ -1050,8 +1050,8 @@ export default function Dashboard() {
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
                       <XAxis dataKey="code" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
                       <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                      <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                      <Bar dataKey="count" radius={[4, 4, 0, 0]} barSize={32} />
+                      <Tooltip content={<CustomChartTooltip />} />
+                      <Bar dataKey="count" name="Errors" radius={[4, 4, 0, 0]} barSize={32} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -1066,25 +1066,25 @@ export default function Dashboard() {
         {activeTab === 'capacity' && (
           <div className="space-y-6 animate-fadeIn">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Assigned Virtual Keys</div>
                 <div className="text-2xl font-bold text-neutral-900 dark:text-white mt-2">2 Keys</div>
                 <div className="text-[11px] text-emerald-600 font-medium mt-1">Both operational</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Max TPM Cap</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">100,000</div>
                 <div className="text-[11px] text-neutral-400 mt-1">Tokens per minute limit</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Max RPM Cap</div>
                 <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">1,000</div>
                 <div className="text-[11px] text-neutral-400 mt-1">Requests per minute limit</div>
               </Card>
 
-              <Card className="p-5">
+              <Card className="p-5 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-emerald-300 dark:hover:border-emerald-700 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer">
                 <div className="text-xs text-neutral-500 font-semibold uppercase">Throttle Risk Level</div>
                 <div className="text-2xl font-bold text-emerald-600 mt-2">Low Risk</div>
                 <div className="text-[11px] text-emerald-600 font-medium mt-1">Utilization at 42.5%</div>
@@ -1092,7 +1092,7 @@ export default function Dashboard() {
             </div>
 
             {/* TPM & RPM Throughput Utilization Area Chart */}
-            <Card className="p-6">
+            <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200">
               <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
                 <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">TPM Throughput Utilization vs Cap</CardTitle>
                 <CardDescription className="text-xs text-neutral-500">24-hour token throughput capacity curve.</CardDescription>
@@ -1103,15 +1103,15 @@ export default function Dashboard() {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
                     <XAxis dataKey="time" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
                     <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
-                    <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                    <Area type="monotone" dataKey="tpm" stroke="#3b82f6" strokeWidth={2} fill="#3b82f6" fillOpacity={0.15} />
+                    <Tooltip content={<CustomChartTooltip />} />
+                    <Area type="monotone" dataKey="tpm" name="TPM" stroke="#3b82f6" strokeWidth={2.5} fill="#3b82f6" fillOpacity={0.15} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </Card>
 
             {/* Capacity Breakdown Table */}
-            <Card className="p-6">
+            <Card className="p-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-neutral-900 hover:shadow-md hover:border-neutral-300 dark:hover:border-neutral-700 transition-all duration-200">
               <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
                 <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Virtual Key Capacity Allocations</CardTitle>
                 <CardDescription className="text-xs text-neutral-500">Per-key throughput limits and current peak utilization.</CardDescription>
@@ -1119,7 +1119,7 @@ export default function Dashboard() {
               <div className="overflow-x-auto border border-neutral-200 dark:border-neutral-800 rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 font-semibold">
+                    <tr className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 font-semibold select-none">
                       <th className="px-4 py-3">Key Alias</th>
                       <th className="px-4 py-3">TPM Limit</th>
                       <th className="px-4 py-3">Peak TPM</th>
@@ -1129,21 +1129,21 @@ export default function Dashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 bg-white dark:bg-neutral-900 font-mono">
-                    <tr>
-                      <td className="px-4 py-3 font-semibold font-sans">prod-ai-service</td>
+                    <tr className="hover:bg-primary-50/40 dark:hover:bg-primary-950/20 transition-colors duration-150 cursor-pointer group">
+                      <td className="px-4 py-3 font-semibold font-sans group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">prod-ai-service</td>
                       <td className="px-4 py-3">100,000</td>
                       <td className="px-4 py-3 font-bold text-primary-600">42,500</td>
                       <td className="px-4 py-3">1,000</td>
                       <td className="px-4 py-3 font-bold text-primary-600">420</td>
-                      <td className="px-4 py-3 font-sans"><span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">LOW</span></td>
+                      <td className="px-4 py-3 font-sans"><span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] group-hover:scale-105 transition-transform inline-block">LOW</span></td>
                     </tr>
-                    <tr>
-                      <td className="px-4 py-3 font-semibold font-sans">qa-regression-sandbox</td>
+                    <tr className="hover:bg-primary-50/40 dark:hover:bg-primary-950/20 transition-colors duration-150 cursor-pointer group">
+                      <td className="px-4 py-3 font-semibold font-sans group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">qa-regression-sandbox</td>
                       <td className="px-4 py-3">20,000</td>
                       <td className="px-4 py-3 font-bold text-neutral-500">0</td>
                       <td className="px-4 py-3">200</td>
                       <td className="px-4 py-3 font-bold text-neutral-500">0</td>
-                      <td className="px-4 py-3 font-sans"><span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-600 font-bold text-[10px]">EXPIRED</span></td>
+                      <td className="px-4 py-3 font-sans"><span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-600 font-bold text-[10px] group-hover:scale-105 transition-transform inline-block">EXPIRED</span></td>
                     </tr>
                   </tbody>
                 </table>
