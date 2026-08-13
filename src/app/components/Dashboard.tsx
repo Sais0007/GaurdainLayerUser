@@ -24,7 +24,14 @@ import {
   Sparkles,
   TrendingUp,
   Inbox,
-  Filter
+  Filter,
+  DollarSign,
+  ShieldCheck,
+  Zap,
+  BarChart3,
+  Server,
+  KeyRound,
+  Users
 } from "lucide-react";
 import { 
   AreaChart, 
@@ -48,194 +55,143 @@ import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
 import { Badge } from "./ui/badge";
 import { Progress } from "./ui/progress";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "./ui/chart";
 import { cn } from "./ui/utils";
 import { PageHeader } from "./hb/listing/PageHeader";
 import { SunburstChartCard, SunburstNode } from "./SunburstChartCard";
+import { toast } from "sonner";
 
 // ==========================================
 // 1. TYPES & MOCK DATA DEFINITIONS
 // ==========================================
 
 export type DashboardState = 'normal' | 'loading' | 'empty' | 'error';
+export type DashboardTab = 'overview' | 'spend' | 'requests' | 'tokens' | 'reliability' | 'capacity';
 
-// KPI Metrics Mock Data
-const kpis = [
-  { id: 'revenue', title: 'Total Revenue', value: '$148,290', change: '+14.2%', trend: 'up', sparkline: [12000, 14000, 11000, 15000, 16000, 14500, 18000], desc: 'vs last month' },
-  { id: 'subs', title: 'Active Subscriptions', value: '12,490', change: '+8.4%', trend: 'up', sparkline: [10000, 10500, 11200, 11500, 11900, 12200, 12490], desc: 'vs last week' },
-  { id: 'cac', title: 'Customer Acquisition Cost', value: '$42.50', change: '-4.1%', trend: 'down', sparkline: [46, 45, 43, 44, 42.5, 42, 42.5], desc: 'vs last quarter' },
-  { id: 'uptime', title: 'Platform Uptime', value: '99.98%', change: '+0.02%', trend: 'up', sparkline: [99.95, 99.96, 99.97, 99.96, 99.99, 99.98, 99.98], desc: '30-day average' },
-  { id: 'load', title: 'System Load (CPU)', value: '38.4%', change: '+2.1%', trend: 'up', sparkline: [32, 34, 39, 41, 35, 36, 38.4], desc: 'Average load' },
-  { id: 'api_vol', title: 'API Request Volume', value: '8.4M', change: '+18.6%', trend: 'up', sparkline: [6.2, 6.8, 7.1, 7.5, 7.9, 8.1, 8.4], desc: 'Requests daily' },
-  { id: 'resp_time', title: 'Average Response Time', value: '124 ms', change: '-12ms', trend: 'down', sparkline: [142, 138, 135, 130, 126, 125, 124], desc: 'Server latency' },
-  { id: 'tickets', title: 'Active Support Tickets', value: '142', change: '-8.2%', trend: 'down', sparkline: [175, 168, 160, 155, 150, 145, 142], desc: 'Open tickets' },
+// KPI Metrics Mock Data (User Scoped)
+const overviewKpis = [
+  { id: 'spend', title: 'Total Spend', value: '$142.50', change: '+12.4%', trend: 'up', sparkline: [18, 22, 28, 35, 42, 60, 142.5], desc: 'vs last month' },
+  { id: 'requests', title: 'Total Requests', value: '14,250', change: '+8.4%', trend: 'up', sparkline: [1000, 1500, 2200, 4500, 8900, 12200, 14250], desc: 'vs last week' },
+  { id: 'success_rate', title: 'Success Rate', value: '99.2%', change: '+0.4%', trend: 'up', sparkline: [98.5, 98.8, 99.0, 98.9, 99.1, 99.2, 99.2], desc: '30-day average' },
+  { id: 'latency', title: 'Average Latency', value: '124 ms', change: '-12ms', trend: 'down', sparkline: [142, 138, 135, 130, 126, 125, 124], desc: 'Gateway response time' },
+  { id: 'tokens', title: 'Total Tokens', value: '382,900', change: '+18.6%', trend: 'up', sparkline: [40, 80, 120, 180, 260, 310, 382.9], desc: 'Prompt + Completion' },
+  { id: 'active_keys', title: 'Assigned Virtual Keys', value: '2 Keys', change: 'Active', trend: 'up', sparkline: [1, 1, 1, 2, 2, 2, 2], desc: 'In production' },
+  { id: 'tpm_peak', title: 'TPM Peak Throughput', value: '42.5k', change: 'Normal', trend: 'up', sparkline: [20, 25, 30, 38, 40, 42, 42.5], desc: 'Tokens / min peak' },
+  { id: 'throttle_risk', title: 'Throttle Risk', value: '0 Event', change: 'Low Risk', trend: 'down', sparkline: [0, 0, 1, 0, 0, 0, 0], desc: 'No breaches' },
 ];
 
-// Recharts Datasets
+// Recharts Datasets (User Scoped Data)
 const monthlyTrend = [
-  { name: 'Jan', revenue: 4000, users: 2400, budget: 2400 },
-  { name: 'Feb', revenue: 3000, users: 1398, budget: 2210 },
-  { name: 'Mar', revenue: 9800, users: 9800, budget: 2290 },
-  { name: 'Apr', revenue: 3908, users: 3908, budget: 2000 },
-  { name: 'May', revenue: 4800, users: 4800, budget: 2181 },
-  { name: 'Jun', revenue: 3800, users: 3800, budget: 2500 },
-  { name: 'Jul', revenue: 4300, users: 4300, budget: 2100 },
-  { name: 'Aug', revenue: 8200, users: 5100, budget: 2200 },
-  { name: 'Sep', revenue: 9100, users: 6200, budget: 2400 },
-  { name: 'Oct', revenue: 10400, users: 7800, budget: 2600 },
-  { name: 'Nov', revenue: 12200, users: 8900, budget: 2800 },
-  { name: 'Dec', revenue: 14800, users: 12490, budget: 3200 },
+  { name: 'Jan', revenue: 140, users: 1200, budget: 500, tokens: 28000 },
+  { name: 'Feb', revenue: 190, users: 1800, budget: 500, tokens: 39000 },
+  { name: 'Mar', revenue: 240, users: 2400, budget: 500, tokens: 52000 },
+  { name: 'Apr', revenue: 310, users: 3900, budget: 500, tokens: 78000 },
+  { name: 'May', revenue: 420, users: 5800, budget: 500, tokens: 110000 },
+  { name: 'Jun', revenue: 580, users: 8900, budget: 500, tokens: 180000 },
+  { name: 'Jul', revenue: 890, users: 11200, budget: 500, tokens: 260000 },
+  { name: 'Aug', revenue: 1150, users: 14250, budget: 500, tokens: 382900 },
 ];
 
-const regionalSales = [
-  { region: 'North America', sales: 64000, target: 70000 },
-  { region: 'Europe', sales: 42000, target: 50000 },
-  { region: 'Asia Pacific', sales: 28000, target: 30000 },
-  { region: 'Latin America', sales: 12000, target: 15000 },
-  { region: 'Middle East', sales: 8000, target: 10000 },
+const modelUsageDistribution = [
+  { model: 'gpt-4o', requests: 9260, spend: 92.60, color: '#3b82f6' },
+  { model: 'claude-3-5-sonnet', requests: 3560, spend: 35.60, color: '#8b5cf6' },
+  { model: 'gemini-2.5-flash', requests: 1430, spend: 14.30, color: '#10b981' },
 ];
 
-const trafficSources = [
-  { name: 'Direct Traffic', value: 45, color: '#3b82f6' },
-  { name: 'Search Engines', value: 30, color: '#10b981' },
-  { name: 'Social Networks', value: 15, color: '#f59e0b' },
-  { name: 'Email Campaigns', value: 10, color: '#ef4444' },
+const providerBreakdown = [
+  { name: 'OpenAI', value: 65, color: '#3b82f6' },
+  { name: 'Anthropic', value: 25, color: '#8b5cf6' },
+  { name: 'Google Gemini', value: 10, color: '#10b981' },
 ];
 
-const deviceBreakdown = [
-  { name: 'Mobile Users', value: 65, color: '#8b5cf6' },
-  { name: 'Desktop Web', value: 28, color: '#3b82f6' },
-  { name: 'Tablet Web', value: 7, color: '#ec4899' },
+const tokenSplitData = [
+  { name: 'Mon', prompt: 14000, completion: 28000 },
+  { name: 'Tue', prompt: 18000, completion: 36000 },
+  { name: 'Wed', prompt: 22000, completion: 44000 },
+  { name: 'Thu', prompt: 19000, completion: 38000 },
+  { name: 'Fri', prompt: 31000, completion: 62000 },
+  { name: 'Sat', prompt: 8000, completion: 16000 },
+  { name: 'Sun', prompt: 6000, completion: 12000 },
 ];
 
-const systemPerformance = [
-  { time: '00:00', cpu: 22, ram: 48, diskIo: 12 },
-  { time: '02:00', cpu: 18, ram: 47, diskIo: 8 },
-  { time: '04:00', cpu: 15, ram: 47, diskIo: 5 },
-  { time: '06:00', cpu: 25, ram: 50, diskIo: 15 },
-  { time: '08:00', cpu: 48, ram: 56, diskIo: 32 },
-  { time: '10:00', cpu: 65, ram: 62, diskIo: 45 },
-  { time: '12:00', cpu: 74, ram: 65, diskIo: 58 },
-  { time: '14:00', cpu: 58, ram: 60, diskIo: 38 },
-  { time: '16:00', cpu: 60, ram: 61, diskIo: 40 },
-  { time: '18:00', cpu: 52, ram: 59, diskIo: 28 },
-  { time: '20:00', cpu: 44, ram: 55, diskIo: 22 },
-  { time: '22:00', cpu: 30, ram: 52, diskIo: 14 },
+const reliabilityPerformance = [
+  { time: '00:00', success: 99.8, failure: 0.2, latency: 120 },
+  { time: '04:00', success: 99.9, failure: 0.1, latency: 118 },
+  { time: '08:00', success: 99.1, failure: 0.9, latency: 132 },
+  { time: '12:00', success: 98.8, failure: 1.2, latency: 140 },
+  { time: '16:00', success: 99.4, failure: 0.6, latency: 126 },
+  { time: '20:00', success: 99.7, failure: 0.3, latency: 122 },
 ];
 
-// Data Table Mock Rows
-const tableRows = [
-  { id: 'TXN-9021', customer: 'Phoenix Digital', product: 'Enterprise License', amount: '$4,200', date: '2026-07-08', status: 'completed' },
-  { id: 'TXN-9022', customer: 'Aura Studio', product: 'Cloud Plan Annual', amount: '$890', date: '2026-07-08', status: 'completed' },
-  { id: 'TXN-9023', customer: 'Apex Corp', product: 'Custom Service SLA', amount: '$12,500', date: '2026-07-07', status: 'pending' },
-  { id: 'TXN-9024', customer: 'Vortex Global', product: 'API Pack 10M', amount: '$450', date: '2026-07-07', status: 'completed' },
-  { id: 'TXN-9025', customer: 'Nova Labs', product: 'Developer Support Tier', amount: '$150', date: '2026-07-06', status: 'failed' },
-  { id: 'TXN-9026', customer: 'Quasar Inc', product: 'Team Seat Upgrade', amount: '$320', date: '2026-07-06', status: 'completed' },
-  { id: 'TXN-9027', customer: 'Starlight Retail', product: 'Enterprise License', amount: '$4,200', date: '2026-07-05', status: 'pending' },
+const capacityMetrics = [
+  { time: '00:00', tpm: 12000, rpm: 120 },
+  { time: '04:00', tpm: 8000, rpm: 80 },
+  { time: '08:00', tpm: 28000, rpm: 280 },
+  { time: '12:00', tpm: 42500, rpm: 420 },
+  { time: '16:00', tpm: 34000, rpm: 340 },
+  { time: '20:00', tpm: 22000, rpm: 220 },
+];
+
+// Data Table Mock Rows for User Requests
+const userRequestRows = [
+  { id: 'req-9021-f3a', key: 'prod-ai-service', model: 'gpt-4o', provider: 'OpenAI', tokens: '2,450', cost: '$0.024', date: 'Jul 31, 2026 14:20', status: 'completed', latency: '124 ms' },
+  { id: 'req-9022-8b1', key: 'prod-ai-service', model: 'claude-3-5-sonnet', provider: 'Anthropic', tokens: '1,120', cost: '$0.012', date: 'Jul 30, 2026 18:45', status: 'completed', latency: '95 ms' },
+  { id: 'req-9023-99a', key: 'qa-regression-sandbox', model: 'gemini-2.5-flash', provider: 'Google', tokens: '890', cost: '$0.004', date: 'Jul 29, 2026 12:42', status: 'completed', latency: '88 ms' },
+  { id: 'req-9024-c10', key: 'prod-ai-service', model: 'gpt-4o', provider: 'OpenAI', tokens: '3,800', cost: '$0.038', date: 'Jul 28, 2026 09:15', status: 'completed', latency: '142 ms' },
+  { id: 'req-9025-a4b', key: 'qa-regression-sandbox', model: 'gpt-4o', provider: 'OpenAI', tokens: '0', cost: '$0.000', date: 'Jul 27, 2026 21:22', status: 'failed', latency: '0 ms' },
+  { id: 'req-9026-d99', key: 'prod-ai-service', model: 'claude-3-5-sonnet', provider: 'Anthropic', tokens: '1,950', cost: '$0.019', date: 'Jul 26, 2026 16:10', status: 'completed', latency: '110 ms' },
+];
+
+// User Virtual Keys Table Rows
+const userVirtualKeyRows = [
+  { alias: 'prod-ai-service', keyId: '51236037...', model: 'gpt-4o, claude-3-5-sonnet', budget: '$500.00', spend: '$142.50', progress: 28.5, status: 'Active', tpm: '100,000', rpm: '1,000' },
+  { alias: 'qa-regression-sandbox', keyId: '9b8a7c6d...', model: 'gpt-4o, llama-3-70b', budget: '$100.00', spend: '$100.00', progress: 100.0, status: 'Expired', tpm: '20,000', rpm: '200' },
 ];
 
 // Activity Timeline Items
 const timelineEvents = [
-  { id: 1, title: 'Database Backup Completed', time: '12 minutes ago', type: 'success', detail: 'Automated incremental backup successfully verified on S3 cloud store.' },
-  { id: 2, title: 'High Traffic Alert', time: '1 hour ago', type: 'warning', detail: 'API threshold exceeded 8.5K requests/sec on primary load balancing server.' },
-  { id: 3, title: 'SSL Certificate Renewal Failure', time: '4 hours ago', type: 'error', detail: 'Domain auth failed for secure.gateway.admin. Please check DNS tokens.' },
-  { id: 4, title: 'System Deploy Successful', time: '1 day ago', type: 'info', detail: 'Version v1.14.0 pushed to production cloud node clusters.' },
+  { id: 1, title: 'API Completion Executed', time: '12 minutes ago', type: 'success', detail: 'gpt-4o request processed successfully (2,450 tokens, 124ms).' },
+  { id: 2, title: 'Budget Spend Evaluated', time: '2 hours ago', type: 'info', detail: 'Spend threshold evaluated ($142.50 of $500.00 monthly budget cap).' },
+  { id: 3, title: 'Rate Limit Warning Check', time: '1 day ago', type: 'warning', detail: 'Peak throughput evaluated at 42.5k TPM (within 100k limit).' },
+  { id: 4, title: 'Virtual Key Provisioned', time: '5 days ago', type: 'success', detail: 'Virtual key prod-ai-service validated for Sales Team.' },
 ];
 
-// Hierarchical Budget Data for Sunburst Chart Card
-const budgetHierarchyData: SunburstNode = {
-  name: "Corporate Spend",
+// Hierarchical Spend Data for Sunburst Chart Card
+const userBudgetHierarchyData: SunburstNode = {
+  name: "User AI Spend",
   children: [
     {
-      name: "Engineering",
+      name: "prod-ai-service",
       color: "#3b82f6",
       children: [
         {
-          name: "Infrastructure",
+          name: "OpenAI gpt-4o",
           children: [
-            { name: "AWS Cloud", value: 150000 },
-            { name: "Sentry Core", value: 30000 },
-            { name: "Datadog Logs", value: 70000 }
+            { name: "Completions", value: 65000 },
+            { name: "Embeddings", value: 15000 }
           ]
         },
         {
-          name: "Personnel",
+          name: "Anthropic Claude",
           children: [
-            { name: "Frontend Devs", value: 100000 },
-            { name: "Backend Devs", value: 120000 }
-          ]
-        },
-        {
-          name: "Tooling licenses",
-          children: [
-            { name: "JetBrains Suite", value: 30000 },
-            { name: "GitHub Enterprise", value: 50000 }
+            { name: "Claude 3.5 Sonnet", value: 35000 }
           ]
         }
       ]
     },
     {
-      name: "Marketing",
-      color: "#8b5cf6",
-      children: [
-        {
-          name: "Paid Ads",
-          children: [
-            { name: "Google Search", value: 100000 },
-            { name: "LinkedIn Ads", value: 80000 }
-          ]
-        },
-        {
-          name: "Sponsorships",
-          children: [
-            { name: "AWS Re:Invent", value: 60000 },
-            { name: "JSConf Global", value: 40000 }
-          ]
-        },
-        {
-          name: "Agency & Content",
-          children: [
-            { name: "SEO Agency", value: 40000 },
-            { name: "Copywriting", value: 30000 }
-          ]
-        }
-      ]
-    },
-    {
-      name: "Operations",
+      name: "qa-regression-sandbox",
       color: "#10b981",
       children: [
         {
-          name: "Rentals",
+          name: "Google Gemini",
           children: [
-            { name: "SF HQ rent", value: 80000 },
-            { name: "NY Office rent", value: 40000 }
+            { name: "Gemini 2.5 Flash", value: 14300 }
           ]
         },
         {
-          name: "Hardware",
+          name: "Meta Llama",
           children: [
-            { name: "MacBook Pro M3s", value: 50000 },
-            { name: "Internet Grid", value: 30000 }
-          ]
-        }
-      ]
-    },
-    {
-      name: "Sales & Support",
-      color: "#f59e0b",
-      children: [
-        {
-          name: "Commissions",
-          children: [
-            { name: "Enterprise Deals", value: 60000 }
-          ]
-        },
-        {
-          name: "Customer Desk",
-          children: [
-            { name: "Zendesk seats", value: 25000 },
-            { name: "AI Bot training", value: 15000 }
+            { name: "Llama 3 70B", value: 13200 }
           ]
         }
       ]
@@ -247,7 +203,6 @@ const budgetHierarchyData: SunburstNode = {
 // 2. HELPER COMPONENTS & SKELETON LOADERS
 // ==========================================
 
-// Lightweight custom Sparkline renderer using inline SVG
 function Sparkline({ data, trend }: { data: number[]; trend: string }) {
   const width = 120;
   const height = 36;
@@ -281,7 +236,6 @@ function Sparkline({ data, trend }: { data: number[]; trend: string }) {
   );
 }
 
-// Global Wrapper to support Normal, Loading, Empty, and Error States
 interface StateWrapperProps {
   state: DashboardState;
   loadingView?: React.ReactNode;
@@ -330,7 +284,6 @@ function StateWrapper({
   return <>{children}</>;
 }
 
-// Skeleton loaders for KPIs, Charts, Tables
 const KpiSkeleton = () => (
   <Card className="p-5 flex flex-col gap-3">
     <div className="flex justify-between items-center">
@@ -386,63 +339,42 @@ const TableSkeleton = () => (
 );
 
 // ==========================================
-// 3. MAIN DASHBOARD PAGE
+// 3. MAIN USER DASHBOARD COMPONENT
 // ==========================================
 
 export default function Dashboard() {
   const [state, setState] = useState<DashboardState>('normal');
+  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
+  
+  // Filter States (User Scoped)
+  const [filterTeam, setFilterTeam] = useState('All');
+  const [filterKey, setFilterKey] = useState('All');
+  const [filterModel, setFilterModel] = useState('All');
+  const [filterProvider, setFilterProvider] = useState('All');
   const [dateRange, setDateRange] = useState('30-days');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
-
-  // Sorting Handler
-  const handleSort = (key: string) => {
-    let direction: 'asc' | 'desc' = 'asc';
-    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
-    }
-    setSortConfig({ key, direction });
-  };
-
-  // Process and Filter Table Rows
-  const processedTableData = useMemo(() => {
-    let result = [...tableRows];
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(row => 
-        row.customer.toLowerCase().includes(q) || 
-        row.product.toLowerCase().includes(q) || 
-        row.id.toLowerCase().includes(q)
-      );
-    }
-    if (sortConfig) {
-      result.sort((a, b) => {
-        const valA = a[sortConfig.key as keyof typeof a];
-        const valB = b[sortConfig.key as keyof typeof b];
-        if (valA < valB) return sortConfig.direction === 'asc' ? -1 : 1;
-        if (valA > valB) return sortConfig.direction === 'asc' ? 1 : -1;
-        return 0;
-      });
-    }
-    return result;
-  }, [searchQuery, sortConfig]);
 
   const handleRetry = () => {
     setState('loading');
     setTimeout(() => {
       setState('normal');
-    }, 1200);
+      toast.success("Dashboard metrics synced successfully!");
+    }, 1000);
+  };
+
+  const handleExport = () => {
+    toast.success("Exported dashboard metrics report to CSV!");
   };
 
   return (
     <div className="p-6 bg-neutral-50 dark:bg-neutral-950 min-h-screen">
       <div className="max-w-[100%] mx-auto space-y-6">
 
-        {/* ================= HEADER ACTIONS & STATE MANAGER ================= */}
+        {/* ================= 1. PAGE HEADER & REALTIME STATE MANAGER ================= */}
         <PageHeader
           pageId="dashboard"
           action="list"
-          subtitle="Universal analytics component library reference and responsive state demonstration."
+          subtitle="Real-time AI gateway metrics, observability, cost analytics, and performance tracing for your assigned resources."
         >
           <div className="flex flex-wrap items-center gap-3">
             {/* Realtime State Toggler */}
@@ -464,20 +396,9 @@ export default function Dashboard() {
               ))}
             </div>
 
-            {/* Date Selectors */}
+            {/* Sync & Export */}
             <div className="flex items-center gap-2">
-              <select
-                value={dateRange}
-                onChange={(e) => setDateRange(e.target.value)}
-                className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-xs font-medium rounded-lg px-3 py-2 text-neutral-700 dark:text-neutral-300 outline-none focus:ring-1 focus:ring-primary-500 cursor-pointer"
-              >
-                <option value="today">Today</option>
-                <option value="7-days">Last 7 Days</option>
-                <option value="30-days">Last 30 Days</option>
-                <option value="90-days">Last 90 Days</option>
-              </select>
-
-              <Button variant="outline" size="sm" className="h-9 text-xs border-neutral-200 dark:border-neutral-800">
+              <Button variant="outline" size="sm" onClick={handleExport} className="h-9 text-xs border-neutral-200 dark:border-neutral-800">
                 <Download className="w-3.5 h-3.5 mr-2" />
                 Export
               </Button>
@@ -490,521 +411,753 @@ export default function Dashboard() {
           </div>
         </PageHeader>
 
-        {/* ================= 8 KPI CARDS GRID ================= */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {kpis.map((kpi) => (
-            <StateWrapper
-              key={kpi.id}
-              state={state}
-              loadingView={<KpiSkeleton />}
-              emptyView={
-                <Card className="p-5 flex flex-col justify-center min-h-[116px] border-dashed border-neutral-200 dark:border-neutral-800">
-                  <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">{kpi.title}</div>
-                  <div className="text-xs text-neutral-400 mt-2">No tracking records</div>
-                </Card>
-              }
-              errorView={
-                <Card className="p-5 flex flex-col justify-center min-h-[116px] border-error-100 bg-error-50/5">
-                  <div className="text-[11px] font-bold text-error-500 uppercase tracking-wider flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    Load Error
-                  </div>
-                  <div className="text-xs text-neutral-500 mt-2">Metric payload failed</div>
-                </Card>
-              }
-            >
-              <Card className="p-5 hover:shadow-md transition-shadow relative overflow-hidden group">
-                <div className="flex justify-between items-start">
-                  <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
-                    {kpi.title}
-                  </div>
-                  <div className="w-8 h-8 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800 flex items-center justify-center text-neutral-500 dark:text-neutral-400 group-hover:scale-105 transition-transform">
-                    {kpi.trend === 'up' ? <TrendingUp className="w-4 h-4 text-success-600" /> : <TrendingUp className="w-4 h-4 text-error-500 rotate-90" />}
-                  </div>
-                </div>
+        {/* ================= 2. USER PERMISSION SCOPED FILTERS BAR ================= */}
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5 text-neutral-500 font-semibold pr-2 border-r border-neutral-200 dark:border-neutral-800">
+              <Filter className="w-3.5 h-3.5 text-primary-600" />
+              <span>Filters:</span>
+            </div>
 
-                <div className="flex items-end justify-between mt-4">
-                  <div className="space-y-1">
-                    <div className="text-2xl font-bold text-neutral-900 dark:text-white tracking-tight">
-                      {kpi.value}
+            {/* Team Filter */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-neutral-400 font-medium">Team:</span>
+              <select
+                value={filterTeam}
+                onChange={(e) => setFilterTeam(e.target.value)}
+                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+              >
+                <option value="All">All Accessible Teams</option>
+                <option value="Sales Team">Sales Team</option>
+                <option value="AI Research">AI Research</option>
+              </select>
+            </div>
+
+            {/* Virtual Key Filter */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-neutral-400 font-medium">Virtual Key:</span>
+              <select
+                value={filterKey}
+                onChange={(e) => setFilterKey(e.target.value)}
+                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+              >
+                <option value="All">All Virtual Keys</option>
+                <option value="prod-ai-service">prod-ai-service</option>
+                <option value="qa-regression-sandbox">qa-regression-sandbox</option>
+              </select>
+            </div>
+
+            {/* Model Filter */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-neutral-400 font-medium">Model:</span>
+              <select
+                value={filterModel}
+                onChange={(e) => setFilterModel(e.target.value)}
+                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+              >
+                <option value="All">All Permitted Models</option>
+                <option value="gpt-4o">gpt-4o</option>
+                <option value="claude-3-5-sonnet">claude-3-5-sonnet</option>
+                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              </select>
+            </div>
+
+            {/* Provider Filter */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-neutral-400 font-medium">Provider:</span>
+              <select
+                value={filterProvider}
+                onChange={(e) => setFilterProvider(e.target.value)}
+                className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+              >
+                <option value="All">All Providers</option>
+                <option value="OpenAI">OpenAI</option>
+                <option value="Anthropic">Anthropic</option>
+                <option value="Google">Google / Gemini</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Time Range Selector */}
+          <div className="flex items-center gap-2">
+            <CalendarIcon className="w-3.5 h-3.5 text-neutral-400" />
+            <select
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value)}
+              className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs font-semibold"
+            >
+              <option value="today">Today</option>
+              <option value="7-days">Last 7 Days</option>
+              <option value="30-days">Last 30 Days</option>
+              <option value="90-days">Last 90 Days</option>
+            </select>
+          </div>
+        </div>
+
+        {/* ================= 3. TOP DASHBOARD NAVIGATION TABS (6 TABS) ================= */}
+        <div className="border-b border-neutral-200 dark:border-neutral-800 flex items-center gap-6 text-sm font-medium overflow-x-auto">
+          {[
+            { id: 'overview', label: 'Overview', icon: LayoutDashboardIcon },
+            { id: 'spend', label: 'Spend & Budget', icon: DollarSign },
+            { id: 'requests', label: 'Requests', icon: Activity },
+            { id: 'tokens', label: 'Tokens', icon: Database },
+            { id: 'reliability', label: 'Reliability', icon: ShieldCheck },
+            { id: 'capacity', label: 'Capacity', icon: Cpu },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id as DashboardTab)}
+                className={cn(
+                  "pb-3 font-semibold transition-all relative flex items-center gap-2 whitespace-nowrap",
+                  isActive
+                    ? "text-primary-600 dark:text-primary-400 border-b-2 border-primary-600 dark:border-primary-400 font-bold"
+                    : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
+                )}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* ========================================================================= */}
+        {/* TAB 1: OVERVIEW TAB                                                       */}
+        {/* ========================================================================= */}
+        {activeTab === 'overview' && (
+          <div className="space-y-6 animate-fadeIn">
+            {/* 8 KPI Cards Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {overviewKpis.map((kpi) => (
+                <StateWrapper
+                  key={kpi.id}
+                  state={state}
+                  loadingView={<KpiSkeleton />}
+                  emptyView={
+                    <Card className="p-5 flex flex-col justify-center min-h-[116px] border-dashed border-neutral-200 dark:border-neutral-800">
+                      <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider">{kpi.title}</div>
+                      <div className="text-xs text-neutral-400 mt-2">No tracking records</div>
+                    </Card>
+                  }
+                  errorView={
+                    <Card className="p-5 flex flex-col justify-center min-h-[116px] border-error-100 bg-error-50/5">
+                      <div className="text-[11px] font-bold text-error-500 uppercase tracking-wider flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                        Load Error
+                      </div>
+                      <div className="text-xs text-neutral-500 mt-2">Metric payload failed</div>
+                    </Card>
+                  }
+                >
+                  <Card className="p-5 hover:shadow-md transition-shadow relative overflow-hidden group">
+                    <div className="flex justify-between items-start">
+                      <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+                        {kpi.title}
+                      </div>
+                      <div className="w-8 h-8 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800 flex items-center justify-center text-neutral-500 dark:text-neutral-400 group-hover:scale-105 transition-transform">
+                        {kpi.trend === 'up' ? <TrendingUp className="w-4 h-4 text-success-600" /> : <TrendingUp className="w-4 h-4 text-error-500 rotate-90" />}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1 text-[11px]">
-                      <span className={cn(
-                        "font-semibold flex items-center",
-                        kpi.trend === 'up' ? "text-success-600 dark:text-success-400" : "text-error-600 dark:text-error-400"
-                      )}>
-                        {kpi.change}
-                      </span>
-                      <span className="text-neutral-400 font-medium">
-                        {kpi.desc}
-                      </span>
+
+                    <div className="flex items-end justify-between mt-4">
+                      <div className="space-y-1">
+                        <div className="text-2xl font-bold text-neutral-900 dark:text-white tracking-tight">
+                          {kpi.value}
+                        </div>
+                        <div className="flex items-center gap-1 text-[11px]">
+                          <span className={cn(
+                            "font-semibold flex items-center",
+                            kpi.trend === 'up' ? "text-success-600 dark:text-success-400" : "text-error-600 dark:text-error-400"
+                          )}>
+                            {kpi.change}
+                          </span>
+                          <span className="text-neutral-400 font-medium">
+                            {kpi.desc}
+                          </span>
+                        </div>
+                      </div>
+                      <Sparkline data={kpi.sparkline} trend={kpi.trend} />
                     </div>
+                  </Card>
+                </StateWrapper>
+              ))}
+            </div>
+
+            {/* Primary Charts (Area & Line) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <StateWrapper state={state} loadingView={<ChartSkeleton />}>
+                <Card className="p-6">
+                  <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-row items-center justify-between">
+                    <div>
+                      <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Spend & Billing Distribution</CardTitle>
+                      <CardDescription className="text-xs text-neutral-500">Monthly AI spend tracked for your assigned keys.</CardDescription>
+                    </div>
+                  </CardHeader>
+                  <div className="h-[280px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2}/>
+                            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
+                        <XAxis dataKey="name" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
+                        <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
+                        <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
+                        <Area type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#colorRev)" />
+                      </AreaChart>
+                    </ResponsiveContainer>
                   </div>
-                  <Sparkline data={kpi.sparkline} trend={kpi.trend} />
+                </Card>
+              </StateWrapper>
+
+              <StateWrapper state={state} loadingView={<ChartSkeleton />}>
+                <Card className="p-6">
+                  <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-row items-center justify-between">
+                    <div>
+                      <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Request Volume Growth</CardTitle>
+                      <CardDescription className="text-xs text-neutral-500">Cumulative API request volume executed by user.</CardDescription>
+                    </div>
+                  </CardHeader>
+                  <div className="h-[280px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
+                        <XAxis dataKey="name" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
+                        <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
+                        <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
+                        <Line type="monotone" dataKey="users" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Card>
+              </StateWrapper>
+            </div>
+
+            {/* Sunburst Hierarchical Spend Distribution */}
+            <SunburstChartCard
+              title="Hierarchical Spend Distribution"
+              description="Interactive enterprise budget allocations drill-down and segment share analysis."
+              data={userBudgetHierarchyData}
+              state={state}
+              onRefresh={handleRetry}
+            />
+
+            {/* Audit Transactions Table */}
+            <StateWrapper state={state} loadingView={<TableSkeleton />}>
+              <Card className="p-6">
+                <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                  <div>
+                    <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">User Request Log Ledger</CardTitle>
+                    <CardDescription className="text-xs text-neutral-500">Recent AI request executions and cost metrics.</CardDescription>
+                  </div>
+                </CardHeader>
+
+                <div className="overflow-x-auto border border-neutral-200 dark:border-neutral-800 rounded-lg">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 font-semibold select-none">
+                        <th className="px-4 py-3">Request ID</th>
+                        <th className="px-4 py-3">Virtual Key</th>
+                        <th className="px-4 py-3">Model</th>
+                        <th className="px-4 py-3">Tokens</th>
+                        <th className="px-4 py-3">Cost</th>
+                        <th className="px-4 py-3">Date</th>
+                        <th className="px-4 py-3">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 text-neutral-800 dark:text-neutral-200 bg-white dark:bg-neutral-900">
+                      {userRequestRows.map((row) => (
+                        <tr key={row.id} className="hover:bg-neutral-50/50 dark:hover:bg-neutral-900/50 transition-colors">
+                          <td className="px-4 py-3 font-mono font-semibold text-neutral-600 dark:text-neutral-400">{row.id}</td>
+                          <td className="px-4 py-3 font-semibold">{row.key}</td>
+                          <td className="px-4 py-3 font-mono">{row.model}</td>
+                          <td className="px-4 py-3 font-mono">{row.tokens}</td>
+                          <td className="px-4 py-3 font-bold text-emerald-600">{row.cost}</td>
+                          <td className="px-4 py-3 text-neutral-500">{row.date}</td>
+                          <td className="px-4 py-3">
+                            <span className={cn(
+                              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase",
+                              row.status === 'completed' 
+                                ? 'bg-success-50/55 border-success-200 text-success-700 dark:bg-success-950/20 dark:border-success-800 dark:text-success-400'
+                                : 'bg-error-50/55 border-error-200 text-error-700 dark:bg-error-950/20 dark:border-error-800 dark:text-error-400'
+                            )}>
+                              <span className={cn("w-1.5 h-1.5 rounded-full", row.status === 'completed' ? 'bg-success-500' : 'bg-error-500')} />
+                              {row.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </Card>
             </StateWrapper>
-          ))}
-        </div>
+          </div>
+        )}
 
-        {/* ================= PRIMARY CHARTS GRID (AREA & LINE) ================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
-          {/* Area Chart: Monthly Revenue */}
-          <StateWrapper state={state} loadingView={<ChartSkeleton />}>
+        {/* ========================================================================= */}
+        {/* TAB 2: SPEND & BUDGET TAB                                                 */}
+        {/* ========================================================================= */}
+        {activeTab === 'spend' && (
+          <div className="space-y-6 animate-fadeIn">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Current Spend</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">$142.50</div>
+                <div className="text-[11px] text-emerald-600 font-medium mt-1">28.5% of $500 cap</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Monthly Budget Cap</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">$500.00</div>
+                <div className="text-[11px] text-neutral-400 mt-1">Resets 1st of month</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Remaining Budget</div>
+                <div className="text-2xl font-bold font-mono text-emerald-600 mt-2">$357.50</div>
+                <div className="text-[11px] text-emerald-600 font-medium mt-1">71.5% available</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Soft Cap Alert Threshold</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">80.0%</div>
+                <div className="text-[11px] text-neutral-400 mt-1">Notify at $400.00</div>
+              </Card>
+            </div>
+
+            {/* Cumulative Spend Trend & Model Cost Breakdown */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <StateWrapper state={state} loadingView={<ChartSkeleton />}>
+                <Card className="p-6">
+                  <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
+                    <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Cumulative Monthly Spend Trend</CardTitle>
+                    <CardDescription className="text-xs text-neutral-500">Tracked spend progression against monthly budget threshold.</CardDescription>
+                  </CardHeader>
+                  <div className="h-[280px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
+                        <XAxis dataKey="name" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
+                        <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
+                        <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
+                        <Area type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2} fill="#10b981" fillOpacity={0.15} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Card>
+              </StateWrapper>
+
+              <StateWrapper state={state} loadingView={<ChartSkeleton />}>
+                <Card className="p-6">
+                  <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
+                    <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Spend Breakdown by Model</CardTitle>
+                    <CardDescription className="text-xs text-neutral-500">Proportional spend across permitted AI models.</CardDescription>
+                  </CardHeader>
+                  <div className="h-[280px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={modelUsageDistribution} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
+                        <XAxis dataKey="model" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
+                        <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
+                        <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
+                        <Bar dataKey="spend" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={32} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Card>
+              </StateWrapper>
+            </div>
+
+            {/* Virtual Key Budget Consumption Table */}
             <Card className="p-6">
-              <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Revenue Distribution</CardTitle>
-                  <CardDescription className="text-xs text-neutral-500">Monthly gross billing and cloud software billing metrics.</CardDescription>
+              <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
+                <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Assigned Virtual Key Budget Caps</CardTitle>
+                <CardDescription className="text-xs text-neutral-500">Per-key budget allocations and consumption rates.</CardDescription>
+              </CardHeader>
+              <div className="overflow-x-auto border border-neutral-200 dark:border-neutral-800 rounded-lg">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 font-semibold">
+                      <th className="px-4 py-3">Key Alias</th>
+                      <th className="px-4 py-3">Key ID</th>
+                      <th className="px-4 py-3">Assigned Models</th>
+                      <th className="px-4 py-3">Budget Cap</th>
+                      <th className="px-4 py-3">Current Spend</th>
+                      <th className="px-4 py-3">Usage %</th>
+                      <th className="px-4 py-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 bg-white dark:bg-neutral-900">
+                    {userVirtualKeyRows.map((k) => (
+                      <tr key={k.alias} className="hover:bg-neutral-50/50">
+                        <td className="px-4 py-3 font-semibold">{k.alias}</td>
+                        <td className="px-4 py-3 font-mono text-neutral-500">{k.keyId}</td>
+                        <td className="px-4 py-3 text-neutral-500">{k.model}</td>
+                        <td className="px-4 py-3 font-mono">{k.budget}</td>
+                        <td className="px-4 py-3 font-mono font-bold text-emerald-600">{k.spend}</td>
+                        <td className="px-4 py-3 font-mono">{k.progress}%</td>
+                        <td className="px-4 py-3">
+                          <span className={cn(
+                            "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                            k.status === 'Active' ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-neutral-100 text-neutral-600 border-neutral-200"
+                          )}>
+                            {k.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB 3: REQUESTS TAB                                                       */}
+        {/* ========================================================================= */}
+        {activeTab === 'requests' && (
+          <div className="space-y-6 animate-fadeIn">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Total Requests</div>
+                <div className="text-2xl font-bold text-neutral-900 dark:text-white mt-2">14,250</div>
+                <div className="text-[11px] text-success-600 font-medium mt-1">+8.4% this week</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Success Rate</div>
+                <div className="text-2xl font-bold text-emerald-600 mt-2">99.2%</div>
+                <div className="text-[11px] text-emerald-600 font-medium mt-1">14,136 successful</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Average Latency</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">124 ms</div>
+                <div className="text-[11px] text-success-600 font-medium mt-1">-12ms optimization</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Peak RPS</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">142 req/s</div>
+                <div className="text-[11px] text-neutral-400 mt-1">Peak throughput</div>
+              </Card>
+            </div>
+
+            {/* Request Volume & Status Breakdown */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card className="p-6 lg:col-span-2">
+                <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
+                  <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">API Request Throughput (Reqs/min)</CardTitle>
+                  <CardDescription className="text-xs text-neutral-500">24-hour request traffic volume curve.</CardDescription>
+                </CardHeader>
+                <div className="h-[260px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={capacityMetrics} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
+                      <XAxis dataKey="time" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
+                      <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
+                      <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
+                      <Area type="monotone" dataKey="rpm" stroke="#3b82f6" strokeWidth={2} fill="#3b82f6" fillOpacity={0.15} />
+                    </AreaChart>
+                  </ResponsiveContainer>
                 </div>
-                <CardAction>
-                  <IconButton icon={MoreVertical} size="sm" borderless />
-                </CardAction>
+              </Card>
+
+              <Card className="p-6">
+                <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
+                  <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Request Status Breakdown</CardTitle>
+                  <CardDescription className="text-xs text-neutral-500">Success vs Failure proportion.</CardDescription>
+                </CardHeader>
+                <div className="h-[180px] w-full flex items-center justify-center">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={[
+                          { name: 'Success (99.2%)', value: 14136, color: '#10b981' },
+                          { name: 'Failure (0.8%)', value: 114, color: '#ef4444' }
+                        ]}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={45}
+                        outerRadius={65}
+                        paddingAngle={4}
+                        dataKey="value"
+                      >
+                        <Cell fill="#10b981" />
+                        <Cell fill="#ef4444" />
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="space-y-2 mt-2 pt-2 border-t border-neutral-100 text-xs">
+                  <div className="flex justify-between font-semibold"><span className="text-emerald-600">Successful:</span><span>14,136</span></div>
+                  <div className="flex justify-between font-semibold"><span className="text-rose-600">Failed / Errors:</span><span>114</span></div>
+                </div>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB 4: TOKENS TAB                                                         */}
+        {/* ========================================================================= */}
+        {activeTab === 'tokens' && (
+          <div className="space-y-6 animate-fadeIn">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Total Tokens</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">382,900</div>
+                <div className="text-[11px] text-success-600 font-medium mt-1">+18.6% this month</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Prompt Tokens</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">124,500</div>
+                <div className="text-[11px] text-neutral-400 mt-1">32.5% of total</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Completion Tokens</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">258,400</div>
+                <div className="text-[11px] text-neutral-400 mt-1">67.5% of total</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Avg Tokens / Request</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">27 Tokens</div>
+                <div className="text-[11px] text-neutral-400 mt-1">Efficiency metric</div>
+              </Card>
+            </div>
+
+            {/* Token Consumption & Split */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card className="p-6">
+                <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
+                  <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Token Consumption Over Time</CardTitle>
+                  <CardDescription className="text-xs text-neutral-500">Cumulative token throughput curve.</CardDescription>
+                </CardHeader>
+                <div className="h-[260px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
+                      <XAxis dataKey="name" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
+                      <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
+                      <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
+                      <Area type="monotone" dataKey="tokens" stroke="#8b5cf6" strokeWidth={2} fill="#8b5cf6" fillOpacity={0.15} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+
+              <Card className="p-6">
+                <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
+                  <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Prompt vs Completion Token Split</CardTitle>
+                  <CardDescription className="text-xs text-neutral-500">Daily breakdown of prompt input vs output completion tokens.</CardDescription>
+                </CardHeader>
+                <div className="h-[260px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={tokenSplitData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
+                      <XAxis dataKey="name" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
+                      <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
+                      <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
+                      <Bar dataKey="prompt" name="Prompt Tokens" stackId="a" fill="#3b82f6" barSize={24} />
+                      <Bar dataKey="completion" name="Completion Tokens" stackId="a" fill="#8b5cf6" radius={[4, 4, 0, 0]} barSize={24} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB 5: RELIABILITY TAB                                                    */}
+        {/* ========================================================================= */}
+        {activeTab === 'reliability' && (
+          <div className="space-y-6 animate-fadeIn">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Platform Uptime</div>
+                <div className="text-2xl font-bold font-mono text-emerald-600 mt-2">99.98%</div>
+                <div className="text-[11px] text-emerald-600 font-medium mt-1">30-day verified SLA</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Success Rate</div>
+                <div className="text-2xl font-bold text-neutral-900 dark:text-white mt-2">99.2%</div>
+                <div className="text-[11px] text-neutral-400 mt-1">Optimal execution</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Total Error Events</div>
+                <div className="text-2xl font-bold text-rose-600 mt-2">11</div>
+                <div className="text-[11px] text-neutral-400 mt-1">401/429/500 total</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Mean Time to Recovery</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">1.2 s</div>
+                <div className="text-[11px] text-emerald-600 font-medium mt-1">Auto-failover active</div>
+              </Card>
+            </div>
+
+            {/* Success vs Failure Rate & Error Distribution */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card className="p-6">
+                <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
+                  <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Success vs Failure Rate (%)</CardTitle>
+                  <CardDescription className="text-xs text-neutral-500">24-hour SLA reliability tracking.</CardDescription>
+                </CardHeader>
+                <div className="h-[260px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={reliabilityPerformance} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
+                      <XAxis dataKey="time" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
+                      <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} domain={[98, 100]} />
+                      <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
+                      <Line type="monotone" dataKey="success" name="Success Rate %" stroke="#10b981" strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+
+              <Card className="p-6">
+                <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
+                  <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Error Code Distribution</CardTitle>
+                  <CardDescription className="text-xs text-neutral-500">Categorized error causes across gateway requests.</CardDescription>
+                </CardHeader>
+                <div className="h-[260px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={[
+                        { code: '401 (Key Expired)', count: 6, fill: '#ef4444' },
+                        { code: '429 (Rate Limit)', count: 3, fill: '#f59e0b' },
+                        { code: '500 (Timeout)', count: 2, fill: '#8b5cf6' }
+                      ]}
+                      margin={{ top: 10, right: 10, left: -15, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
+                      <XAxis dataKey="code" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
+                      <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
+                      <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
+                      <Bar dataKey="count" radius={[4, 4, 0, 0]} barSize={32} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB 6: CAPACITY TAB                                                       */}
+        {/* ========================================================================= */}
+        {activeTab === 'capacity' && (
+          <div className="space-y-6 animate-fadeIn">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Assigned Virtual Keys</div>
+                <div className="text-2xl font-bold text-neutral-900 dark:text-white mt-2">2 Keys</div>
+                <div className="text-[11px] text-emerald-600 font-medium mt-1">Both operational</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Max TPM Cap</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">100,000</div>
+                <div className="text-[11px] text-neutral-400 mt-1">Tokens per minute limit</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Max RPM Cap</div>
+                <div className="text-2xl font-bold font-mono text-neutral-900 dark:text-white mt-2">1,000</div>
+                <div className="text-[11px] text-neutral-400 mt-1">Requests per minute limit</div>
+              </Card>
+
+              <Card className="p-5">
+                <div className="text-xs text-neutral-500 font-semibold uppercase">Throttle Risk Level</div>
+                <div className="text-2xl font-bold text-emerald-600 mt-2">Low Risk</div>
+                <div className="text-[11px] text-emerald-600 font-medium mt-1">Utilization at 42.5%</div>
+              </Card>
+            </div>
+
+            {/* TPM & RPM Throughput Utilization Area Chart */}
+            <Card className="p-6">
+              <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
+                <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">TPM Throughput Utilization vs Cap</CardTitle>
+                <CardDescription className="text-xs text-neutral-500">24-hour token throughput capacity curve.</CardDescription>
               </CardHeader>
               <div className="h-[280px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2}/>
-                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
+                  <AreaChart data={capacityMetrics} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
-                    <XAxis dataKey="name" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
+                    <XAxis dataKey="time" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
                     <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
                     <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                    <Area type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#colorRev)" />
+                    <Area type="monotone" dataKey="tpm" stroke="#3b82f6" strokeWidth={2} fill="#3b82f6" fillOpacity={0.15} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </Card>
-          </StateWrapper>
 
-          {/* Line Chart: Active Subscriptions Trend */}
-          <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-            <Card className="p-6">
-              <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Active Subscriber Growth</CardTitle>
-                  <CardDescription className="text-xs text-neutral-500">Cumulative active subscriptions tracked across cloud hubs.</CardDescription>
-                </div>
-                <CardAction>
-                  <IconButton icon={MoreVertical} size="sm" borderless />
-                </CardAction>
-              </CardHeader>
-              <div className="h-[280px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
-                    <XAxis dataKey="name" stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
-                    <YAxis stroke="#888888" fontSize={11} tickLine={false} axisLine={false} />
-                    <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                    <Line type="monotone" dataKey="users" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4 }} activeDot={{ r: 6 }} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </Card>
-          </StateWrapper>
-
-        </div>
-
-        {/* ================= SECONDARY CHARTS GRID (BARS & STACKED BARS) ================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-          {/* Bar Chart: Sales by Region */}
-          <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-            <Card className="p-6">
-              <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Sales by Region</CardTitle>
-                  <CardDescription className="text-xs text-neutral-500">Regional sales volume against predefined quarterly targets.</CardDescription>
-                </div>
-              </CardHeader>
-              <div className="h-[260px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={regionalSales} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
-                    <XAxis dataKey="region" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                    <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                    <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                    <Bar dataKey="sales" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={24} />
-                    <Bar dataKey="target" fill="#e2e8f0" radius={[4, 4, 0, 0]} barSize={24} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </Card>
-          </StateWrapper>
-
-          {/* Stacked Bar Chart: Marketing Conversions */}
-          <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-            <Card className="p-6">
-              <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Marketing Conversions</CardTitle>
-                  <CardDescription className="text-xs text-neutral-500">Split marketing performance analytics across core funnels.</CardDescription>
-                </div>
-              </CardHeader>
-              <div className="h-[260px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={monthlyTrend.slice(6)} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
-                    <XAxis dataKey="name" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                    <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                    <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                    <Bar dataKey="revenue" name="Organic" stackId="a" fill="#10b981" barSize={32} />
-                    <Bar dataKey="users" name="Referral" stackId="a" fill="#3b82f6" barSize={32} />
-                    <Bar dataKey="budget" name="Social" stackId="a" fill="#f59e0b" radius={[4, 4, 0, 0]} barSize={32} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </Card>
-          </StateWrapper>
-
-          {/* Donut Chart: Device Breakdown */}
-          <StateWrapper state={state} loadingView={<ChartSkeleton />}>
+            {/* Capacity Breakdown Table */}
             <Card className="p-6">
               <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
-                <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Device Allocations</CardTitle>
-                <CardDescription className="text-xs text-neutral-500">Distribution of browser connections across platform nodes.</CardDescription>
+                <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Virtual Key Capacity Allocations</CardTitle>
+                <CardDescription className="text-xs text-neutral-500">Per-key throughput limits and current peak utilization.</CardDescription>
               </CardHeader>
-              <div className="h-[180px] w-full flex items-center justify-center">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={deviceBreakdown}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={50}
-                      outerRadius={70}
-                      paddingAngle={3}
-                      dataKey="value"
-                    >
-                      {deviceBreakdown.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="grid grid-cols-3 gap-2 mt-4 text-center border-t border-neutral-100 dark:border-neutral-800 pt-4">
-                {deviceBreakdown.map((item) => (
-                  <div key={item.name} className="space-y-0.5">
-                    <div className="text-[10px] text-neutral-400 font-bold uppercase truncate">{item.name}</div>
-                    <div className="text-sm font-bold text-neutral-900 dark:text-white flex items-center justify-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }}></div>
-                      {item.value}%
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          </StateWrapper>
-
-        </div>
-
-        {/* ================= DETAILED GRAPH GRID (PIE, HORIZONTAL BAR, SYSTEM PERFORMANCE) ================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-          {/* Horizontal Bar Chart: Traffic Sources */}
-          <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-            <Card className="p-6">
-              <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
-                <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Top Traffic Channels</CardTitle>
-                <CardDescription className="text-xs text-neutral-500">Percentage distribution of user acquisition channels.</CardDescription>
-              </CardHeader>
-              <div className="space-y-4 h-[240px] overflow-y-auto pr-1">
-                {trafficSources.map((source) => (
-                  <div key={source.name} className="space-y-1.5">
-                    <div className="flex justify-between items-center text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                      <span>{source.name}</span>
-                      <span>{source.value}%</span>
-                    </div>
-                    <Progress value={source.value} className="h-2 bg-neutral-100 dark:bg-neutral-800" indicatorClassName="bg-primary-600 dark:bg-primary-500" />
-                  </div>
-                ))}
-              </div>
-            </Card>
-          </StateWrapper>
-
-          {/* System Performance Multi-line Chart */}
-          <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-            <Card className="p-6 lg:col-span-2">
-              <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Cluster Health Metrics</CardTitle>
-                  <CardDescription className="text-xs text-neutral-500">24-hour server load performance tracking nodes.</CardDescription>
-                </div>
-              </CardHeader>
-              <div className="h-[240px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={systemPerformance} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(128,128,128,0.15)" />
-                    <XAxis dataKey="time" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                    <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                    <Tooltip contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e4e4e7' }} />
-                    <Line type="monotone" dataKey="cpu" name="CPU Load" stroke="#ef4444" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="ram" name="RAM Usage" stroke="#3b82f6" strokeWidth={2} dot={false} />
-                    <Line type="monotone" dataKey="diskIo" name="Disk I/O" stroke="#10b981" strokeWidth={2} dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </Card>
-          </StateWrapper>
-
-        </div>
-
-        {/* ================= SUNBURST HIERARCHICAL ANALYTICS CARD ================= */}
-        <SunburstChartCard
-          title="Hierarchical Spend Distribution"
-          description="Interactive enterprise budget allocations drill-down and segment share analysis."
-          data={budgetHierarchyData}
-          state={state}
-          onRefresh={handleRetry}
-        />
-
-        {/* ================= DATA TABLE WITH SEARCH & SORT ================= */}
-        <StateWrapper state={state} loadingView={<TableSkeleton />}>
-          <Card className="p-6">
-            <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6 flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div>
-                <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Audit Transactions Ledger</CardTitle>
-                <CardDescription className="text-xs text-neutral-500">Real-time status tracking ledger of platform licensing fees.</CardDescription>
-              </div>
-              <div className="flex items-center gap-3 w-full md:w-auto">
-                <div className="relative w-full md:w-64">
-                  <Search className="absolute left-3 top-2.5 w-4 h-4 text-neutral-400" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search transactions..."
-                    className="w-full pl-9 pr-4 py-2 border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 rounded-lg text-xs outline-none focus:ring-1 focus:ring-primary-500 text-neutral-800 dark:text-neutral-200"
-                  />
-                </div>
-                <Button variant="outline" size="sm" className="h-9 text-xs border-neutral-200 dark:border-neutral-800">
-                  <Filter className="w-3.5 h-3.5 mr-2 text-neutral-400" />
-                  Filters
-                </Button>
-              </div>
-            </CardHeader>
-
-            <div className="overflow-x-auto border border-neutral-200 dark:border-neutral-800 rounded-lg">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 font-semibold select-none">
-                    <th className="px-4 py-3 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" onClick={() => handleSort('id')}>
-                      ID {sortConfig?.key === 'id' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
-                    </th>
-                    <th className="px-4 py-3 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" onClick={() => handleSort('customer')}>
-                      Client {sortConfig?.key === 'customer' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
-                    </th>
-                    <th className="px-4 py-3 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" onClick={() => handleSort('product')}>
-                      Product {sortConfig?.key === 'product' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
-                    </th>
-                    <th className="px-4 py-3 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" onClick={() => handleSort('amount')}>
-                      Amount {sortConfig?.key === 'amount' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
-                    </th>
-                    <th className="px-4 py-3 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" onClick={() => handleSort('date')}>
-                      Date {sortConfig?.key === 'date' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
-                    </th>
-                    <th className="px-4 py-3 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors" onClick={() => handleSort('status')}>
-                      Status {sortConfig?.key === 'status' && (sortConfig.direction === 'asc' ? '↑' : '↓')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 text-neutral-800 dark:text-neutral-200 bg-white dark:bg-neutral-900">
-                  {processedTableData.length > 0 ? (
-                    processedTableData.map((row) => (
-                      <tr key={row.id} className="hover:bg-neutral-50/50 dark:hover:bg-neutral-900/50 transition-colors">
-                        <td className="px-4 py-3 font-mono font-semibold text-neutral-600 dark:text-neutral-400">{row.id}</td>
-                        <td className="px-4 py-3 font-semibold">{row.customer}</td>
-                        <td className="px-4 py-3 text-neutral-500">{row.product}</td>
-                        <td className="px-4 py-3 font-bold">{row.amount}</td>
-                        <td className="px-4 py-3 text-neutral-500">{row.date}</td>
-                        <td className="px-4 py-3">
-                          <span className={cn(
-                            "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-semibold uppercase",
-                            row.status === 'completed' 
-                              ? 'bg-success-50/55 border-success-200 text-success-700 dark:bg-success-950/20 dark:border-success-800 dark:text-success-400'
-                              : row.status === 'pending'
-                              ? 'bg-warning-50/55 border-warning-200 text-warning-700 dark:bg-warning-950/20 dark:border-warning-800 dark:text-warning-400'
-                              : 'bg-error-50/55 border-error-200 text-error-700 dark:bg-error-950/20 dark:border-error-800 dark:text-error-400'
-                          )}>
-                            <span className={cn(
-                              "w-1.5 h-1.5 rounded-full",
-                              row.status === 'completed' ? 'bg-success-500' : row.status === 'pending' ? 'bg-warning-500' : 'bg-error-500'
-                            )}></span>
-                            {row.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-neutral-500">
-                        No transactions match your search filter criteria.
-                      </td>
+              <div className="overflow-x-auto border border-neutral-200 dark:border-neutral-800 rounded-lg">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 font-semibold">
+                      <th className="px-4 py-3">Key Alias</th>
+                      <th className="px-4 py-3">TPM Limit</th>
+                      <th className="px-4 py-3">Peak TPM</th>
+                      <th className="px-4 py-3">RPM Limit</th>
+                      <th className="px-4 py-3">Peak RPM</th>
+                      <th className="px-4 py-3">Throttle Risk</th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </StateWrapper>
-
-        {/* ================= SYSTEM TIMELINES, NOTIFICATIONS, & WIDGETS ================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-          {/* Activity Timeline */}
-          <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-            <Card className="p-6">
-              <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
-                <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Audit Security Timeline</CardTitle>
-                <CardDescription className="text-xs text-neutral-500">Vertical operational audit events cluster ledger.</CardDescription>
-              </CardHeader>
-              <div className="relative pl-6 border-l-2 border-neutral-200 dark:border-neutral-800 space-y-6 max-h-[300px] overflow-y-auto pr-1">
-                {timelineEvents.map((event) => (
-                  <div key={event.id} className="relative group">
-                    {/* Node Dot */}
-                    <div className={cn(
-                      "absolute -left-[31px] w-4 h-4 rounded-full border-4 border-white dark:border-neutral-950 transition-transform group-hover:scale-110",
-                      event.type === 'success' ? 'bg-success-500' :
-                      event.type === 'warning' ? 'bg-warning-500' :
-                      event.type === 'error' ? 'bg-error-500' : 'bg-primary-500'
-                    )}></div>
-                    {/* Event Description */}
-                    <div className="space-y-1">
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="font-semibold text-neutral-800 dark:text-neutral-200">{event.title}</span>
-                        <span className="text-[10px] text-neutral-400 font-medium flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {event.time}
-                        </span>
-                      </div>
-                      <p className="text-xs text-neutral-500 leading-relaxed font-light">{event.detail}</p>
-                    </div>
-                  </div>
-                ))}
+                  </thead>
+                  <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800 bg-white dark:bg-neutral-900 font-mono">
+                    <tr>
+                      <td className="px-4 py-3 font-semibold font-sans">prod-ai-service</td>
+                      <td className="px-4 py-3">100,000</td>
+                      <td className="px-4 py-3 font-bold text-primary-600">42,500</td>
+                      <td className="px-4 py-3">1,000</td>
+                      <td className="px-4 py-3 font-bold text-primary-600">420</td>
+                      <td className="px-4 py-3 font-sans"><span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">LOW</span></td>
+                    </tr>
+                    <tr>
+                      <td className="px-4 py-3 font-semibold font-sans">qa-regression-sandbox</td>
+                      <td className="px-4 py-3">20,000</td>
+                      <td className="px-4 py-3 font-bold text-neutral-500">0</td>
+                      <td className="px-4 py-3">200</td>
+                      <td className="px-4 py-3 font-bold text-neutral-500">0</td>
+                      <td className="px-4 py-3 font-sans"><span className="px-2 py-0.5 rounded bg-neutral-100 text-neutral-600 font-bold text-[10px]">EXPIRED</span></td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </Card>
-          </StateWrapper>
-
-          {/* Quick Actions Panel */}
-          <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-            <Card className="p-6">
-              <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
-                <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Quick Infrastructure Actions</CardTitle>
-                <CardDescription className="text-xs text-neutral-500">Launch standard database and networking tasks.</CardDescription>
-              </CardHeader>
-              <div className="grid grid-cols-2 gap-3 h-[200px]">
-                <button className="flex flex-col items-center justify-center p-4 border border-neutral-200 dark:border-neutral-800 rounded-xl hover:bg-neutral-50 dark:hover:bg-neutral-900 hover:border-primary-400 dark:hover:border-primary-600 transition-all text-neutral-700 dark:text-neutral-300 gap-2">
-                  <Database className="w-6 h-6 text-primary-500" />
-                  <span className="text-xs font-semibold">Backup Database</span>
-                </button>
-                <button className="flex flex-col items-center justify-center p-4 border border-neutral-200 dark:border-neutral-800 rounded-xl hover:bg-neutral-50 dark:hover:bg-neutral-900 hover:border-primary-400 dark:hover:border-primary-600 transition-all text-neutral-700 dark:text-neutral-300 gap-2">
-                  <Cpu className="w-6 h-6 text-success-500" />
-                  <span className="text-xs font-semibold">Optimise CPU</span>
-                </button>
-                <button className="flex flex-col items-center justify-center p-4 border border-neutral-200 dark:border-neutral-800 rounded-xl hover:bg-neutral-50 dark:hover:bg-neutral-900 hover:border-primary-400 dark:hover:border-primary-600 transition-all text-neutral-700 dark:text-neutral-300 gap-2">
-                  <Settings className="w-6 h-6 text-warning-500" />
-                  <span className="text-xs font-semibold">Verify SSL SLA</span>
-                </button>
-                <button className="flex flex-col items-center justify-center p-4 border border-neutral-200 dark:border-neutral-800 rounded-xl hover:bg-neutral-50 dark:hover:bg-neutral-900 hover:border-primary-400 dark:hover:border-primary-600 transition-all text-neutral-700 dark:text-neutral-300 gap-2">
-                  <Plus className="w-6 h-6 text-error-500" />
-                  <span className="text-xs font-semibold">Deploy Cluster</span>
-                </button>
-              </div>
-              <div className="mt-4 p-3 bg-neutral-50 dark:bg-neutral-900/50 rounded-lg flex items-start gap-2.5 border border-neutral-100 dark:border-neutral-850">
-                <Info className="w-4 h-4 text-neutral-450 mt-0.5" />
-                <span className="text-[11px] text-neutral-500 leading-normal">Operational triggers automatically document audit statements to S3 logs.</span>
-              </div>
-            </Card>
-          </StateWrapper>
-
-          {/* System Health Monitoring Card */}
-          <StateWrapper state={state} loadingView={<ChartSkeleton />}>
-            <Card className="p-6">
-              <CardHeader className="px-0 pt-0 pb-4 border-b border-neutral-100 dark:border-neutral-800 mb-6">
-                <CardTitle className="text-base font-bold text-neutral-900 dark:text-white">Active System Health</CardTitle>
-                <CardDescription className="text-xs text-neutral-500">Live operational resource allocation meters.</CardDescription>
-              </CardHeader>
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-semibold flex items-center gap-1.5 text-neutral-700 dark:text-neutral-300">
-                      <Cpu className="w-3.5 h-3.5 text-neutral-400" /> Primary CPU Load
-                    </span>
-                    <span className="font-bold">42%</span>
-                  </div>
-                  <Progress value={42} className="h-1.5 bg-neutral-150 dark:bg-neutral-800" indicatorClassName="bg-success-500" />
-                </div>
-                <div className="space-y-1.5">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-semibold flex items-center gap-1.5 text-neutral-700 dark:text-neutral-300">
-                      <HardDrive className="w-3.5 h-3.5 text-neutral-400" /> Memory Buffer
-                    </span>
-                    <span className="font-bold">68%</span>
-                  </div>
-                  <Progress value={68} className="h-1.5 bg-neutral-150 dark:bg-neutral-800" indicatorClassName="bg-warning-500" />
-                </div>
-                <div className="space-y-1.5">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-semibold flex items-center gap-1.5 text-neutral-700 dark:text-neutral-300">
-                      <Database className="w-3.5 h-3.5 text-neutral-400" /> SSD Database Allocation
-                    </span>
-                    <span className="font-bold">89%</span>
-                  </div>
-                  <Progress value={89} className="h-1.5 bg-neutral-150 dark:bg-neutral-800" indicatorClassName="bg-error-500" />
-                </div>
-              </div>
-              <div className="mt-6 border-t border-neutral-150 dark:border-neutral-800 pt-4 flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-success-500 animate-pulse"></div>
-                  <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-400">All services operational</span>
-                </div>
-                <Badge className="bg-neutral-100 hover:bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700 border-none font-bold text-[9px] uppercase px-2 py-0.5">SLA verified</Badge>
-              </div>
-            </Card>
-          </StateWrapper>
-
-        </div>
+          </div>
+        )}
 
       </div>
     </div>
   );
 }
 
-// ==========================================
-// 4. MICRO INTERNAL COMPONENTS
-// ==========================================
-
-function IconButton({ 
-  icon: Icon, 
-  title, 
-  onClick, 
-  borderless = false,
-  size = "md"
-}: { 
-  icon: any; 
-  title?: string; 
-  onClick?: () => void; 
-  borderless?: boolean;
-  size?: "sm" | "md"
-}) {
-  return (
-    <button
-      onClick={onClick}
-      title={title}
-      className={cn(
-        "flex items-center justify-center rounded-lg transition-colors text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800",
-        size === "sm" ? "w-7 h-7" : "w-9 h-9",
-        borderless ? "" : "border border-neutral-200 dark:border-neutral-800"
-      )}
-    >
-      <Icon className={size === "sm" ? "w-3.5 h-3.5" : "w-4.5 h-4.5"} />
-    </button>
-  );
+// Icon helper for LayoutDashboard tab
+function LayoutDashboardIcon(props: any) {
+  return <Sparkles {...props} />;
 }
